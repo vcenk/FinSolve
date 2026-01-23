@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FinGenius - Scan Exam Problem</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#6467f2",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#101122",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        .camera-viewfinder {
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.3)), url('https://images.unsplash.com/photo-1434030216411-0b793f4b4173?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+        }
+        .scan-mask {
+            box-shadow: 0 0 0 9999px rgba(16, 17, 34, 0.6);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark font-display antialiased">
+<div class="relative flex h-screen w-full flex-col bg-background-light dark:bg-background-dark overflow-hidden max-w-[430px] mx-auto shadow-2xl">
+<!-- Live Camera Feed Container -->
+<div class="absolute inset-0 camera-viewfinder" data-alt="Camera view of a financial exam paper with formulas">
+<!-- Viewfinder Mask / Reticle -->
+<div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+<div class="w-72 h-48 border-2 border-primary/50 rounded-xl relative scan-mask">
+<!-- Reticle Corners -->
+<div class="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-primary rounded-tl-lg"></div>
+<div class="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-primary rounded-tr-lg"></div>
+<div class="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-primary rounded-bl-lg"></div>
+<div class="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-primary rounded-br-lg"></div>
+<!-- Scanning Line Animation Simulation -->
+<div class="absolute top-0 left-0 w-full h-0.5 bg-primary/40 shadow-[0_0_15px_rgba(100,103,242,0.8)]"></div>
+</div>
+</div>
+</div>
+<!-- Top AppBar Overlay -->
+<div class="relative flex items-center bg-transparent p-4 pb-2 justify-between z-10">
+<div class="text-white flex size-12 shrink-0 items-center">
+<button class="p-2 rounded-full bg-black/20 backdrop-blur-md">
+<span class="material-symbols-outlined text-white">close</span>
+</button>
+</div>
+<div class="flex items-center gap-2">
+<button class="flex items-center justify-center rounded-full size-12 bg-black/20 backdrop-blur-md text-white">
+<span class="material-symbols-outlined">flash_on</span>
+</button>
+</div>
+</div>
+<!-- Instructional Tooltip -->
+<div class="relative z-10 mt-4 px-4">
+<p class="text-white text-base font-medium leading-normal p-3 rounded-xl bg-black/40 backdrop-blur-md text-center max-w-[280px] mx-auto">
+                Align the financial problem within the frame
+            </p>
+</div>
+<!-- Spacer to push controls to bottom -->
+<div class="flex-grow"></div>
+<!-- Bottom Controls Area -->
+<div class="relative z-10 bg-gradient-to-t from-background-dark via-background-dark/80 to-transparent pt-10 pb-8">
+<!-- Tabs / Mode Selector -->
+<div class="pb-6">
+<div class="flex justify-center px-4 gap-8">
+<a class="flex flex-col items-center justify-center border-b-[3px] border-b-primary text-white pb-2" href="#">
+<p class="text-white text-sm font-bold leading-normal tracking-wide">Single Problem</p>
+</a>
+<a class="flex flex-col items-center justify-center border-b-[3px] border-b-transparent text-white/50 pb-2" href="#">
+<p class="text-white/50 text-sm font-bold leading-normal tracking-wide">Batch Scan</p>
+</a>
+</div>
+</div>
+<!-- Main Camera Controls -->
+<div class="flex items-center justify-center gap-10 p-4">
+<!-- Gallery Preview -->
+<button class="flex shrink-0 items-center justify-center rounded-lg size-12 border-2 border-white/20 overflow-hidden bg-white/10 backdrop-blur-sm">
+<img class="w-full h-full object-cover" data-alt="Small thumbnail of previous scan" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCm01eQTlsJYl_bgzzfAlHsK6xRfjfsID8JIj-6GEGjtoZdDnhsk37kUgG4VsmCbZDOnYvoUFbaL-zcFTvoUfItotEbCpMQEx7YA3jbyAxwk8LbpD2dmZKYDIpFiIi1ggvN3q52DHKoVa04-uvacMnKMI8897sSTQ9S_TSp9j-S2HtGDyQHArwGRkFCk_waSRj1cCjWbjCzbZQB2yzBX9p_LjGIRRQLuOWJhhvO_TsjLoeEQ4k3gs3klgQCVRU2iHJhFNzRQa9EpiAN"/>
+</button>
+<!-- Primary Capture Button -->
+<div class="relative flex items-center justify-center">
+<div class="absolute size-20 rounded-full border-2 border-white/30"></div>
+<button class="flex shrink-0 items-center justify-center rounded-full size-16 bg-primary text-white shadow-lg shadow-primary/40 active:scale-95 transition-transform">
+<span class="material-symbols-outlined !text-4xl" style="font-variation-settings: 'FILL' 1">photo_camera</span>
+</button>
+</div>
+<!-- Manual Entry / Options -->
+<button class="flex shrink-0 items-center justify-center rounded-full size-12 bg-black/40 text-white backdrop-blur-md">
+<span class="material-symbols-outlined">edit_note</span>
+</button>
+</div>
+<!-- Device Indicator -->
+<div class="mt-4 flex justify-center">
+<div class="w-32 h-1 bg-white/20 rounded-full"></div>
+</div>
+</div>
+</div>
+</body></html>

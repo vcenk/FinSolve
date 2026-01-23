@@ -1,4 +1,4 @@
-# FinSolve - AI-Powered Financial Exam Solver
+# FinGenius - AI-Powered Financial Exam Solver
 
 A Flutter mobile application that helps CFA, CPA, CMA, and other financial certification candidates solve exam problems instantly by scanning them with their phone camera.
 
@@ -63,8 +63,8 @@ supabase/
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/finsolve.git
-cd finsolve
+git clone https://github.com/yourusername/fingenius.git
+cd fingenius
 ```
 
 2. Install dependencies:
@@ -172,4 +172,4 @@ Contributions are welcome! Please read our contributing guidelines.
 
 ## Support
 
-For support, please open an issue on GitHub or contact support@finsolve.app.
+For support, please open an issue on GitHub or contact support@fingenius.app.

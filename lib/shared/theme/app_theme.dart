@@ -5,19 +5,21 @@ import 'package:flutter/services.dart';
 class AppTheme {
   AppTheme._();
 
-  // Brand Colors - Modern gradient palette
-  static const Color primaryColor = Color(0xFF6366F1); // Indigo
+  // Brand Colors - Modern gradient palette (from FinGenius design)
+  static const Color primaryColor = Color(0xFF6467F2); // Indigo/Purple
   static const Color primaryLight = Color(0xFF818CF8);
-  static const Color primaryDark = Color(0xFF4F46E5);
+  static const Color primaryDark = Color(0xFF484BBD);
 
   static const Color secondaryColor = Color(0xFF10B981); // Emerald
   static const Color secondaryLight = Color(0xFF34D399);
+  static const Color emeraldAccent = Color(0xFF10B981);
 
   static const Color accentColor = Color(0xFFF59E0B); // Amber
   static const Color accentLight = Color(0xFFFBBF24);
+  static const Color amberAccent = Color(0xFFF59E0B);
 
   // Neutral Colors
-  static const Color backgroundLight = Color(0xFFF8FAFC);
+  static const Color backgroundLight = Color(0xFFF6F6F8);
   static const Color surfaceColor = Color(0xFFFFFFFF);
 
   // Text Colors
@@ -36,16 +38,24 @@ class AppTheme {
   static const Color infoColor = Color(0xFF3B82F6);
   static const Color infoLight = Color(0xFFDBEAFE);
 
-  // Dark Theme Colors
-  static const Color darkBackgroundColor = Color(0xFF0F172A);
-  static const Color darkSurfaceColor = Color(0xFF1E293B);
-  static const Color darkCardColor = Color(0xFF334155);
-  static const Color darkTextPrimary = Color(0xFFF8FAFC);
-  static const Color darkTextSecondary = Color(0xFF94A3B8);
+  // Dark Theme Colors (FinGenius design)
+  static const Color darkBackgroundColor = Color(0xFF101122);
+  static const Color darkSurfaceColor = Color(0xFF191A33);
+  static const Color darkCardColor = Color(0xFF1E1F3D);
+  static const Color darkCardAlt = Color(0xFF232448);
+  static const Color darkTextPrimary = Color(0xFFFFFFFF);
+  static const Color darkTextSecondary = Color(0xFF9293C9);
+  static const Color darkBorderColor = Color(0xFF323367);
 
-  // Gradients
+  // Gradients (FinGenius design)
   static const LinearGradient primaryGradient = LinearGradient(
-    colors: [Color(0xFF6366F1), Color(0xFF8B5CF6)],
+    colors: [Color(0xFF6467F2), Color(0xFF484BBD)],
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+  );
+
+  static const LinearGradient primaryGradientBright = LinearGradient(
+    colors: [Color(0xFF6467F2), Color(0xFF8B5CF6)],
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
   );
@@ -136,7 +146,7 @@ class AppTheme {
           letterSpacing: -0.3,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: surfaceColor,
         elevation: 0,
         shape: RoundedRectangleBorder(
@@ -391,7 +401,7 @@ class AppTheme {
           letterSpacing: -0.3,
         ),
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: darkSurfaceColor,
         elevation: 0,
         shape: RoundedRectangleBorder(

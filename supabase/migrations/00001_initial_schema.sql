@@ -1,4 +1,4 @@
--- FinSolve Database Schema
+-- FinGenius Database Schema
 -- Initial migration for user profiles, problems, and caching
 
 -- Enable UUID extension

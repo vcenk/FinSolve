@@ -1,8 +1,8 @@
-# Supabase Configuration for FinSolve
+# Supabase Configuration for FinGenius
 
 [project]
-id = "finsolve"
-name = "FinSolve"
+id = "fingenius"
+name = "FinGenius"
 
 [api]
 enabled = true
@@ -34,7 +34,7 @@ file_size_limit = "50MiB"
 [auth]
 enabled = true
 site_url = "http://localhost:3000"
-additional_redirect_urls = ["io.finsolve.app://login-callback"]
+additional_redirect_urls = ["io.fingenius.app://login-callback"]
 jwt_expiry = 3600
 enable_signup = true
 

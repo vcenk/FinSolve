@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/user_profile.dart';
+import '../../shared/constants/app_constants.dart';
 
 /// Supabase client provider
 final supabaseClientProvider = Provider<SupabaseClient>((ref) {
@@ -78,7 +79,7 @@ class AuthService {
   Future<bool> signInWithGoogle() async {
     final response = await _supabase.auth.signInWithOAuth(
       OAuthProvider.google,
-      redirectTo: 'io.finsolve.app://login-callback',
+      redirectTo: 'io.fingenius.app://login-callback',
     );
     return response;
   }
@@ -87,7 +88,7 @@ class AuthService {
   Future<bool> signInWithApple() async {
     final response = await _supabase.auth.signInWithOAuth(
       OAuthProvider.apple,
-      redirectTo: 'io.finsolve.app://login-callback',
+      redirectTo: 'io.fingenius.app://login-callback',
     );
     return response;
   }
@@ -129,6 +130,3 @@ final authServiceProvider = Provider<AuthService>((ref) {
   final supabase = ref.watch(supabaseClientProvider);
   return AuthService(supabase);
 });
-
-/// Import SubscriptionTier
-export '../models/user_profile.dart' show SubscriptionTier;

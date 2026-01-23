@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FinGenius - Study Progress Analytics</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#6467f2",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#101122",
+                        "emerald-custom": "#10B981",
+                        "amber-custom": "#F59E0B",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {"DEFAULT": "0.25rem", "lg": "0.5rem", "xl": "0.75rem", "full": "9999px"},
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Manrope', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .custom-scroll-hide::-webkit-scrollbar {
+            display: none;
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-white transition-colors duration-300">
+<div class="relative flex h-auto min-h-screen w-full max-w-[430px] mx-auto flex-col bg-background-light dark:bg-background-dark overflow-x-hidden border-x border-slate-200 dark:border-slate-800">
+<!-- Top App Bar (iOS Style) -->
+<div class="sticky top-0 z-50 flex items-center bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md p-4 pb-2 justify-between">
+<div class="flex size-10 items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer">
+<span class="material-symbols-outlined text-2xl">chevron_left</span>
+</div>
+<div class="flex flex-col items-center">
+<h2 class="text-lg font-bold leading-tight tracking-tight">CFA Level I</h2>
+<p class="text-[10px] uppercase tracking-widest text-slate-500 dark:text-slate-400 font-bold">Study Analytics</p>
+</div>
+<div class="flex size-10 items-center justify-center rounded-full hover:bg-slate-200 dark:hover:bg-slate-800 cursor-pointer">
+<span class="material-symbols-outlined text-2xl">share</span>
+</div>
+</div>
+<!-- Exam Countdown Header -->
+<div class="px-4 py-4">
+<div class="flex items-center justify-between p-4 rounded-xl bg-primary/10 border border-primary/20">
+<div class="flex flex-col">
+<span class="text-xs font-semibold text-primary uppercase">Exam Countdown</span>
+<span class="text-xl font-extrabold">42 Days Left</span>
+</div>
+<div class="h-10 w-[2px] bg-primary/20"></div>
+<div class="flex flex-col text-right">
+<span class="text-xs font-semibold text-primary uppercase">Target Score</span>
+<span class="text-xl font-extrabold">75%</span>
+</div>
+</div>
+</div>
+<!-- Quick Stats Grid -->
+<div class="flex flex-wrap gap-3 p-4">
+<div class="flex min-w-[150px] flex-1 flex-col gap-2 rounded-xl p-4 bg-white dark:bg-[#1e1f3d] shadow-sm border border-slate-100 dark:border-slate-800">
+<div class="flex justify-between items-start">
+<p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">Readiness</p>
+<span class="material-symbols-outlined text-emerald-custom text-sm">trending_up</span>
+</div>
+<p class="text-2xl font-bold leading-tight">84.2%</p>
+<p class="text-emerald-custom text-xs font-bold">+5.4% this week</p>
+</div>
+<div class="flex min-w-[150px] flex-1 flex-col gap-2 rounded-xl p-4 bg-white dark:bg-[#1e1f3d] shadow-sm border border-slate-100 dark:border-slate-800">
+<div class="flex justify-between items-start">
+<p class="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">Study Time</p>
+<span class="material-symbols-outlined text-primary text-sm">schedule</span>
+</div>
+<p class="text-2xl font-bold leading-tight">126.5h</p>
+<p class="text-slate-400 text-xs font-bold">12.4h avg/week</p>
+</div>
+</div>
+<!-- Performance Trend Section -->
+<div class="px-4 pt-4">
+<div class="flex items-center justify-between mb-2">
+<h2 class="text-lg font-bold tracking-tight">Performance Trend</h2>
+<div class="flex gap-2 bg-slate-100 dark:bg-slate-800 p-1 rounded-lg">
+<button class="px-3 py-1 text-[10px] font-bold rounded-md bg-white dark:bg-slate-700 shadow-sm">W</button>
+<button class="px-3 py-1 text-[10px] font-bold rounded-md text-slate-500">M</button>
+<button class="px-3 py-1 text-[10px] font-bold rounded-md text-slate-500">6M</button>
+</div>
+</div>
+<div class="flex flex-col gap-2 p-4 rounded-xl bg-white dark:bg-[#1e1f3d] border border-slate-100 dark:border-slate-800 shadow-sm">
+<div class="flex items-end gap-2">
+<p class="text-3xl font-extrabold tracking-tighter">78%</p>
+<p class="text-emerald-custom text-sm font-bold pb-1 flex items-center">
+<span class="material-symbols-outlined text-sm">arrow_upward</span> 8.4%
+                    </p>
+</div>
+<p class="text-slate-500 dark:text-slate-400 text-xs mb-4">Mock exam average over 30 days</p>
+<div class="relative h-[160px] w-full mt-2">
+<svg class="absolute inset-0 h-full w-full" preserveaspectratio="none" viewbox="0 0 400 150">
+<defs>
+<lineargradient id="chartGradient" x1="0" x2="0" y1="0" y2="1">
+<stop offset="0%" stop-color="#6467f2" stop-opacity="0.3"></stop>
+<stop offset="100%" stop-color="#6467f2" stop-opacity="0"></stop>
+</lineargradient>
+</defs>
+<!-- Area Fill -->
+<path d="M0,120 Q50,110 80,130 T160,80 T240,100 T320,40 T400,20 V150 H0 Z" fill="url(#chartGradient)"></path>
+<!-- Line -->
+<path d="M0,120 Q50,110 80,130 T160,80 T240,100 T320,40 T400,20" fill="none" stroke="#6467f2" stroke-linecap="round" stroke-width="3"></path>
+<!-- Data Points -->
+<circle cx="160" cy="80" fill="#6467f2" r="4" stroke="white" stroke-width="2"></circle>
+<circle cx="320" cy="40" fill="#6467f2" r="4" stroke="white" stroke-width="2"></circle>
+<circle cx="400" cy="20" fill="#6467f2" r="4" stroke="white" stroke-width="2"></circle>
+</svg>
+<!-- Floating Tooltip Example -->
+<div class="absolute left-[140px] top-[40px] bg-slate-900 dark:bg-white text-white dark:text-slate-900 px-2 py-1 rounded text-[10px] font-bold shadow-lg">
+                        Score: 72%
+                    </div>
+</div>
+<div class="flex justify-between mt-2">
+<span class="text-[10px] font-bold text-slate-400">Week 1</span>
+<span class="text-[10px] font-bold text-slate-400">Week 2</span>
+<span class="text-[10px] font-bold text-slate-400 text-primary">Week 3</span>
+<span class="text-[10px] font-bold text-slate-400">Week 4</span>
+</div>
+</div>
+</div>
+<!-- Topic Mastery Section -->
+<div class="px-4 pt-8 pb-4">
+<h2 class="text-lg font-bold tracking-tight mb-4">Topic Mastery</h2>
+<div class="flex flex-col gap-4">
+<!-- Mastery Item 1 (Emerald - Success) -->
+<div class="p-4 rounded-xl bg-white dark:bg-[#1e1f3d] border border-slate-100 dark:border-slate-800 shadow-sm">
+<div class="flex justify-between items-center mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-emerald-custom">verified</span>
+<span class="text-sm font-bold">Ethics &amp; Professional Standards</span>
+</div>
+<span class="text-xs font-bold text-emerald-custom">92%</span>
+</div>
+<div class="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+<div class="h-full bg-emerald-custom w-[92%] rounded-full"></div>
+</div>
+<div class="flex justify-between mt-2">
+<span class="text-[10px] text-slate-400">124 Qs Solved</span>
+<span class="text-[10px] font-bold text-emerald-custom">Mastered</span>
+</div>
+</div>
+<!-- Mastery Item 2 (Primary - On Track) -->
+<div class="p-4 rounded-xl bg-white dark:bg-[#1e1f3d] border border-slate-100 dark:border-slate-800 shadow-sm">
+<div class="flex justify-between items-center mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary">analytics</span>
+<span class="text-sm font-bold">Quantitative Methods</span>
+</div>
+<span class="text-xs font-bold text-primary">74%</span>
+</div>
+<div class="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+<div class="h-full bg-primary w-[74%] rounded-full"></div>
+</div>
+<div class="flex justify-between mt-2">
+<span class="text-[10px] text-slate-400">89 Qs Solved</span>
+<span class="text-[10px] font-bold text-primary">Improving</span>
+</div>
+</div>
+<!-- Mastery Item 3 (Amber - Needs Attention) -->
+<div class="p-4 rounded-xl bg-white dark:bg-[#1e1f3d] border border-slate-100 dark:border-slate-800 shadow-sm">
+<div class="flex justify-between items-center mb-2">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-amber-custom">warning</span>
+<span class="text-sm font-bold">Derivatives &amp; Alternatives</span>
+</div>
+<span class="text-xs font-bold text-amber-custom">48%</span>
+</div>
+<div class="w-full h-2 bg-slate-100 dark:bg-slate-700 rounded-full overflow-hidden">
+<div class="h-full bg-amber-custom w-[48%] rounded-full"></div>
+</div>
+<div class="flex justify-between mt-2">
+<span class="text-[10px] text-slate-400">45 Qs Solved</span>
+<span class="text-[10px] font-bold text-amber-custom">Needs Review</span>
+</div>
+</div>
+</div>
+</div>
+<!-- AI Recommendations Card -->
+<div class="px-4 pb-24">
+<div class="relative overflow-hidden p-5 rounded-2xl bg-gradient-to-br from-[#6467f2] to-[#484bbd] text-white shadow-xl shadow-primary/20">
+<div class="absolute -right-4 -top-4 opacity-20">
+<span class="material-symbols-outlined text-8xl">bolt</span>
+</div>
+<div class="relative z-10">
+<div class="flex items-center gap-2 mb-2">
+<span class="material-symbols-outlined text-lg">auto_awesome</span>
+<p class="text-[10px] font-bold uppercase tracking-widest opacity-80">AI Insight</p>
+</div>
+<h3 class="text-lg font-bold leading-snug mb-3">Boost your score in Fixed Income by 12%</h3>
+<p class="text-sm opacity-90 leading-relaxed mb-4">
+                        Based on your recent mock results, practicing 20 "Duration &amp; Convexity" questions will likely push your readiness score above 85%.
+                    </p>
+<button class="w-full py-3 bg-white text-primary font-bold rounded-xl shadow-lg hover:bg-slate-50 transition-colors flex items-center justify-center gap-2">
+                        Practice Recommended Qs
+                        <span class="material-symbols-outlined text-sm">arrow_forward</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Bottom Tab Bar (iOS Style) -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50">
+<div class="flex items-center justify-around bg-white/80 dark:bg-background-dark/80 backdrop-blur-xl border-t border-slate-200 dark:border-slate-800 pb-8 pt-3 px-6">
+<div class="flex flex-col items-center gap-1 text-slate-400 cursor-pointer">
+<span class="material-symbols-outlined">home</span>
+<span class="text-[10px] font-bold">Home</span>
+</div>
+<div class="flex flex-col items-center gap-1 text-slate-400 cursor-pointer">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="text-[10px] font-bold">Study</span>
+</div>
+<div class="flex flex-col items-center -mt-8">
+<div class="flex size-14 items-center justify-center rounded-full bg-primary shadow-lg shadow-primary/30 text-white cursor-pointer ring-4 ring-white dark:ring-background-dark">
+<span class="material-symbols-outlined text-3xl">add</span>
+</div>
+</div>
+<div class="flex flex-col items-center gap-1 text-primary cursor-pointer">
+<span class="material-symbols-outlined fill-1">insights</span>
+<span class="text-[10px] font-bold">Analytics</span>
+</div>
+<div class="flex flex-col items-center gap-1 text-slate-400 cursor-pointer">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-bold">Profile</span>
+</div>
+</div>
+</div>
+</div>
+</body></html>

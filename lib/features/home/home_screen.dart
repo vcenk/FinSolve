@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -46,46 +48,49 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final userProfile = ref.watch(userProfileProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
+      backgroundColor: isDark ? AppTheme.darkBackgroundColor : AppTheme.backgroundLight,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnim,
           child: SlideTransition(
             position: _slideAnim,
-            child: CustomScrollView(
-              slivers: [
-                // Custom App Bar
-                SliverToBoxAdapter(
-                  child: _buildHeader(context, userProfile),
-                ),
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.only(bottom: 100),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Top Navigation Bar
+                  _buildTopNavBar(context, isDark),
 
-                // Main Content
-                SliverPadding(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  sliver: SliverList(
-                    delegate: SliverChildListDelegate([
-                      const SizedBox(height: 8),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 8),
 
-                      // Main Scan Button
-                      _buildScanCard(context),
-                      const SizedBox(height: 28),
+                        // Exam Readiness Card
+                        _buildExamReadinessCard(context, isDark),
+                        const SizedBox(height: 24),
 
-                      // Stats Row
-                      _buildStatsRow(context),
-                      const SizedBox(height: 28),
+                        // Quick Actions
+                        _buildQuickActionsSection(context, isDark),
+                        const SizedBox(height: 24),
 
-                      // Quick Calculators
-                      _buildQuickCalculatorsSection(context),
-                      const SizedBox(height: 28),
+                        // Continue Learning
+                        _buildContinueLearningSection(context, isDark),
+                        const SizedBox(height: 24),
 
-                      // Recent Activity
-                      _buildRecentSection(context),
-                      const SizedBox(height: 100),
-                    ]),
+                        // Recent Problems
+                        _buildRecentProblemsSection(context, isDark),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -93,30 +98,38 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  Widget _buildHeader(BuildContext context, AsyncValue userProfile) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+  Widget _buildTopNavBar(BuildContext context, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
           // Profile Avatar
           GestureDetector(
             onTap: () => context.push(AppRoutes.settings),
             child: Container(
-              width: 44,
-              height: 44,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                gradient: AppTheme.primaryGradient,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: AppTheme.primaryShadow(0.2),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: AppTheme.primaryColor.withOpacity(0.2),
+                  width: 2,
+                ),
               ),
-              child: const Icon(
-                Icons.person_rounded,
-                color: Colors.white,
-                size: 22,
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(18),
+                child: Container(
+                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  child: Icon(
+                    Icons.person,
+                    color: AppTheme.primaryColor,
+                    size: 24,
+                  ),
+                ),
               ),
             ),
           ),
-          const SizedBox(width: 14),
+          const SizedBox(width: 12),
 
           // Greeting
           Expanded(
@@ -124,33 +137,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _getGreeting(),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: AppTheme.textTertiary,
-                      ),
+                  '${_getGreeting()},',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                  ),
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Ready to study?',
-                  style: Theme.of(context).textTheme.titleLarge,
+                  'Alex Rivera',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  ),
                 ),
               ],
             ),
           ),
 
-          // Notification Bell
+          // Notification Button
           Container(
-            width: 44,
-            height: 44,
+            width: 40,
+            height: 40,
             decoration: BoxDecoration(
-              color: AppTheme.surfaceColor,
-              borderRadius: BorderRadius.circular(14),
-              boxShadow: AppTheme.softShadow,
+              color: isDark ? AppTheme.darkCardColor : Colors.white,
+              borderRadius: BorderRadius.circular(12),
             ),
             child: IconButton(
-              icon: const Icon(Icons.notifications_outlined),
-              color: AppTheme.textSecondary,
-              iconSize: 22,
+              icon: Icon(
+                Icons.notifications_outlined,
+                color: isDark ? AppTheme.darkTextPrimary : AppTheme.textSecondary,
+                size: 22,
+              ),
               onPressed: () {},
             ),
           ),
@@ -161,107 +181,136 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   String _getGreeting() {
     final hour = DateTime.now().hour;
-    if (hour < 12) return 'Good morning';
-    if (hour < 17) return 'Good afternoon';
-    return 'Good evening';
+    if (hour < 12) return 'Good Morning';
+    if (hour < 17) return 'Good Afternoon';
+    return 'Good Evening';
   }
 
-  Widget _buildScanCard(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.mediumImpact();
-        context.go(AppRoutes.scan);
-      },
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(24),
-        decoration: BoxDecoration(
-          gradient: AppTheme.primaryGradient,
-          borderRadius: BorderRadius.circular(24),
-          boxShadow: AppTheme.primaryShadow(0.35),
-        ),
-        child: Column(
-          children: [
-            // Icon with glow effect
-            Container(
-              width: 72,
-              height: 72,
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.white.withOpacity(0.2),
-                    blurRadius: 20,
-                    spreadRadius: 5,
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.document_scanner_rounded,
-                color: Colors.white,
-                size: 34,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const Text(
-              'Scan a Problem',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.5,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'Take a photo or type your question',
-              style: TextStyle(
-                color: Colors.white.withOpacity(0.85),
-                fontSize: 15,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-            const SizedBox(height: 20),
-            // Action buttons
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                _buildPillButton(Icons.camera_alt_rounded, 'Camera'),
-                const SizedBox(width: 12),
-                _buildPillButton(Icons.photo_library_rounded, 'Gallery'),
-                const SizedBox(width: 12),
-                _buildPillButton(Icons.edit_rounded, 'Type'),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget _buildExamReadinessCard(BuildContext context, bool isDark) {
+    const readinessPercent = 0.85;
 
-  Widget _buildPillButton(IconData icon, String label) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(100),
+        color: isDark ? AppTheme.darkCardColor : Colors.white,
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: Colors.white.withOpacity(0.15),
-          width: 1,
+          color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
         ),
+        boxShadow: isDark ? null : AppTheme.softShadow,
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
+      child: Column(
         children: [
-          Icon(icon, color: Colors.white, size: 16),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
+          Row(
+            children: [
+              // Left content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'EXAM READINESS',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.2,
+                        color: AppTheme.emeraldAccent,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '85% Ready',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "You're ahead of schedule for the CFA Level 1 exam.",
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Circular Progress
+              SizedBox(
+                width: 96,
+                height: 96,
+                child: CustomPaint(
+                  painter: _CircularProgressPainter(
+                    progress: readinessPercent,
+                    backgroundColor: isDark
+                        ? Colors.white.withOpacity(0.1)
+                        : Colors.grey.withOpacity(0.1),
+                    progressColor: AppTheme.emeraldAccent,
+                  ),
+                  child: Center(
+                    child: Text(
+                      '85%',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+
+          const SizedBox(height: 16),
+
+          // Bottom stats row
+          Container(
+            padding: const EdgeInsets.only(top: 16),
+            decoration: BoxDecoration(
+              border: Border(
+                top: BorderSide(
+                  color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+                ),
+              ),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.trending_up,
+                      size: 14,
+                      color: AppTheme.emeraldAccent,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '+12% from last week',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                      ),
+                    ),
+                  ],
+                ),
+                GestureDetector(
+                  onTap: () => context.push(AppRoutes.progress),
+                  child: Text(
+                    'ANALYTICS',
+                    style: TextStyle(
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 1.5,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -269,98 +318,108 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     );
   }
 
-  Widget _buildStatsRow(BuildContext context) {
-    return Row(
+  Widget _buildQuickActionsSection(BuildContext context, bool isDark) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: _buildStatCard(
-            context,
-            icon: Icons.local_fire_department_rounded,
-            iconColor: const Color(0xFFEF4444),
-            iconBg: const Color(0xFFFEE2E2),
-            value: '7',
-            label: 'Day Streak',
+        Text(
+          'Quick Actions',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildStatCard(
-            context,
-            icon: Icons.check_circle_rounded,
-            iconColor: AppTheme.secondaryColor,
-            iconBg: AppTheme.successLight,
-            value: '47',
-            label: 'Solved',
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: _buildStatCard(
-            context,
-            icon: Icons.bolt_rounded,
-            iconColor: AppTheme.accentColor,
-            iconBg: AppTheme.warningLight,
-            value: '18',
-            label: 'Remaining',
-          ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            // Scan Problem Button
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  context.go(AppRoutes.scan);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  decoration: BoxDecoration(
+                    gradient: AppTheme.primaryGradient,
+                    borderRadius: BorderRadius.circular(16),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryColor.withOpacity(0.3),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.photo_camera,
+                        color: Colors.white,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Scan Problem',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+
+            // Calculator Button
+            Expanded(
+              child: GestureDetector(
+                onTap: () {
+                  HapticFeedback.mediumImpact();
+                  context.push(AppRoutes.calculators);
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 24),
+                  decoration: BoxDecoration(
+                    color: isDark ? AppTheme.darkCardColor : Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(
+                      color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Icon(
+                        Icons.calculate,
+                        color: AppTheme.primaryColor,
+                        size: 32,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Calculator',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ],
     );
   }
 
-  Widget _buildStatCard(
-    BuildContext context, {
-    required IconData icon,
-    required Color iconColor,
-    required Color iconBg,
-    required String value,
-    required String label,
-  }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceColor,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: AppTheme.softShadow,
-      ),
-      child: Column(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: iconBg,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Icon(icon, color: iconColor, size: 20),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildQuickCalculatorsSection(BuildContext context) {
-    final calculators = [
-      _CalcItem('TVM', Icons.trending_up_rounded, const Color(0xFF3B82F6), AppRoutes.tvmCalculator),
-      _CalcItem('Bond', Icons.show_chart_rounded, const Color(0xFF10B981), AppRoutes.bondCalculator),
-      _CalcItem('NPV', Icons.account_balance_rounded, const Color(0xFFF59E0B), AppRoutes.npvCalculator),
-      _CalcItem('CAPM', Icons.analytics_rounded, const Color(0xFF8B5CF6), AppRoutes.capmCalculator),
-      _CalcItem('Ratios', Icons.pie_chart_rounded, const Color(0xFFEC4899), AppRoutes.ratioCalculator),
-      _CalcItem('More', Icons.grid_view_rounded, const Color(0xFF64748B), AppRoutes.calculators),
-    ];
-
+  Widget _buildContinueLearningSection(BuildContext context, bool isDark) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -368,217 +427,263 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Quick Calculators',
-              style: Theme.of(context).textTheme.titleLarge,
+              'Continue Learning',
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+              ),
             ),
-            TextButton(
-              onPressed: () => context.push(AppRoutes.calculators),
-              child: Row(
-                children: [
-                  Text(
-                    'See all',
-                    style: TextStyle(
-                      color: AppTheme.primaryColor,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 16,
-                    color: AppTheme.primaryColor,
-                  ),
-                ],
+            Text(
+              'Resume',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.primaryColor,
               ),
             ),
           ],
         ),
-        const SizedBox(height: 16),
-        GridView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 3,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 1.0,
+        const SizedBox(height: 12),
+
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: isDark ? AppTheme.darkCardColor : Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
+            ),
           ),
-          itemCount: calculators.length,
-          itemBuilder: (context, index) {
-            final calc = calculators[index];
-            return _buildCalculatorCard(context, calc);
-          },
+          child: Row(
+            children: [
+              // Icon container
+              Container(
+                width: 64,
+                height: 64,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  Icons.menu_book,
+                  color: AppTheme.primaryColor,
+                  size: 32,
+                ),
+              ),
+              const SizedBox(width: 16),
+
+              // Content
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'CURRENT TOPIC',
+                      style: TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5,
+                        color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Ethics & Professional Standards',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 8),
+
+                    // Progress bar
+                    Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                      child: FractionallySizedBox(
+                        alignment: Alignment.centerLeft,
+                        widthFactor: 0.62,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: AppTheme.primaryColor,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              // Chevron
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.05),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Icon(
+                  Icons.chevron_right,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     );
   }
 
-  Widget _buildCalculatorCard(BuildContext context, _CalcItem calc) {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        context.push(calc.route);
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceColor,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: AppTheme.softShadow,
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                color: calc.color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Icon(
-                calc.icon,
-                color: calc.color,
-                size: 24,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              calc.label,
-              style: TextStyle(
-                color: AppTheme.textPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRecentSection(BuildContext context) {
+  Widget _buildRecentProblemsSection(BuildContext context, bool isDark) {
     final recentItems = [
-      _RecentItem('Bond Pricing', 'Fixed Income', '2h ago', Icons.show_chart_rounded, const Color(0xFF10B981)),
-      _RecentItem('NPV Analysis', 'Time Value', '5h ago', Icons.account_balance_rounded, const Color(0xFFF59E0B)),
-      _RecentItem('CAPM Return', 'Portfolio', '1d ago', Icons.analytics_rounded, const Color(0xFF8B5CF6)),
+      _RecentItem('Equity Valuation #42', '2 hours ago', 'Correct', true),
+      _RecentItem('Fixed Income Analysis', '5 hours ago', 'Needs Review', false),
+      _RecentItem('Derivatives Quiz #4', 'Yesterday', 'Correct', true),
     ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'Recent Activity',
-          style: Theme.of(context).textTheme.titleLarge,
-        ),
-        const SizedBox(height: 16),
-        Container(
-          decoration: BoxDecoration(
-            color: AppTheme.surfaceColor,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: AppTheme.softShadow,
-          ),
-          child: Column(
-            children: recentItems.asMap().entries.map((entry) {
-              final index = entry.key;
-              final item = entry.value;
-              return Column(
-                children: [
-                  _buildRecentTile(context, item),
-                  if (index < recentItems.length - 1)
-                    Divider(
-                      height: 1,
-                      indent: 72,
-                      endIndent: 16,
-                      color: Colors.grey.withOpacity(0.1),
-                    ),
-                ],
-              );
-            }).toList(),
+          'Recent Problems',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
           ),
         ),
+        const SizedBox(height: 12),
+
+        ...recentItems.map((item) => _buildRecentProblemTile(context, item, isDark)),
       ],
     );
   }
 
-  Widget _buildRecentTile(BuildContext context, _RecentItem item) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: () {},
+  Widget _buildRecentProblemTile(BuildContext context, _RecentItem item, bool isDark) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: isDark ? AppTheme.darkCardColor : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: item.color.withOpacity(0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(item.icon, color: item.color, size: 22),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.title,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      item.category,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.textTertiary,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                item.time,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: AppTheme.textTertiary,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: AppTheme.textTertiary,
-                size: 20,
-              ),
-            ],
-          ),
+        border: Border.all(
+          color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.1),
         ),
+      ),
+      child: Row(
+        children: [
+          // Status icon
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: item.isCorrect
+                  ? AppTheme.emeraldAccent.withOpacity(0.1)
+                  : AppTheme.amberAccent.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Icon(
+              item.isCorrect ? Icons.check_circle : Icons.history_edu,
+              color: item.isCorrect ? AppTheme.emeraldAccent : AppTheme.amberAccent,
+              size: 20,
+            ),
+          ),
+          const SizedBox(width: 12),
+
+          // Content
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.title,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${item.time} \u2022 ${item.status}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+
+          // More button
+          Icon(
+            Icons.more_vert,
+            color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+          ),
+        ],
       ),
     );
   }
 }
 
-class _CalcItem {
-  final String label;
-  final IconData icon;
-  final Color color;
-  final String route;
-
-  _CalcItem(this.label, this.icon, this.color, this.route);
-}
-
 class _RecentItem {
   final String title;
-  final String category;
   final String time;
-  final IconData icon;
-  final Color color;
+  final String status;
+  final bool isCorrect;
 
-  _RecentItem(this.title, this.category, this.time, this.icon, this.color);
+  _RecentItem(this.title, this.time, this.status, this.isCorrect);
+}
+
+class _CircularProgressPainter extends CustomPainter {
+  final double progress;
+  final Color backgroundColor;
+  final Color progressColor;
+
+  _CircularProgressPainter({
+    required this.progress,
+    required this.backgroundColor,
+    required this.progressColor,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2 - 4;
+    const strokeWidth = 8.0;
+
+    // Background circle
+    final bgPaint = Paint()
+      ..color = backgroundColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawCircle(center, radius, bgPaint);
+
+    // Progress arc
+    final progressPaint = Paint()
+      ..color = progressColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = strokeWidth
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      Rect.fromCircle(center: center, radius: radius),
+      -math.pi / 2,
+      2 * math.pi * progress,
+      false,
+      progressPaint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }

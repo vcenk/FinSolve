@@ -4,11 +4,28 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-// CORS headers
+// Security constants
+const MAX_TEXT_LENGTH = 10000;
+const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024; // 5MB base64 ≈ 6.67MB string
+
+// CORS headers for Supabase Edge Functions
+// Note: Mobile apps don't use CORS (browser-only), but Supabase client may send preflight
+// JWT verification is the primary security mechanism for mobile apps
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "*", // Mobile apps don't have origin restrictions
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+// Security headers for all responses
+function getSecurityHeaders(): Record<string, string> {
+  return {
+    ...corsHeaders,
+    "Content-Type": "application/json",
+    "X-Content-Type-Options": "nosniff",
+    "Cache-Control": "no-store, no-cache, must-revalidate",
+  };
+}
 
 // System prompt for financial problem solving
 const FINANCE_SYSTEM_PROMPT = `You are an expert CFA/CPA exam tutor. When solving financial problems:
@@ -96,10 +113,13 @@ function routeProblem(text: string, hasImage: boolean): RouteDecision {
   };
 }
 
-// Call DeepSeek API
+// Call DeepSeek API (falls back to OpenAI if not configured)
 async function callDeepSeek(prompt: string): Promise<any> {
   const apiKey = Deno.env.get("DEEPSEEK_API_KEY");
-  if (!apiKey) throw new Error("DEEPSEEK_API_KEY not configured");
+  if (!apiKey) {
+    // Fallback to OpenAI
+    return callOpenAI(prompt);
+  }
 
   const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
     method: "POST",
@@ -126,10 +146,13 @@ async function callDeepSeek(prompt: string): Promise<any> {
   return parseResponse(data.choices[0].message.content);
 }
 
-// Call Google Gemini API
+// Call Google Gemini API (falls back to OpenAI if not configured)
 async function callGemini(prompt: string, imageBase64?: string): Promise<any> {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
-  if (!apiKey) throw new Error("GEMINI_API_KEY not configured");
+  if (!apiKey) {
+    // Fallback to OpenAI (which supports vision)
+    return callOpenAI(prompt, imageBase64);
+  }
 
   const parts: any[] = [{ text: FINANCE_SYSTEM_PROMPT + "\n\n" + prompt }];
 
@@ -207,10 +230,13 @@ async function callOpenAI(prompt: string, imageBase64?: string): Promise<any> {
   return parseResponse(data.choices[0].message.content);
 }
 
-// Call Claude API
+// Call Claude API (falls back to OpenAI if not configured)
 async function callClaude(prompt: string): Promise<any> {
   const apiKey = Deno.env.get("ANTHROPIC_API_KEY");
-  if (!apiKey) throw new Error("ANTHROPIC_API_KEY not configured");
+  if (!apiKey) {
+    // Fallback to OpenAI
+    return callOpenAI(prompt);
+  }
 
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -260,30 +286,144 @@ function parseResponse(content: string): any {
   };
 }
 
+// Subscription tier limits
+const TIER_LIMITS: Record<string, number> = {
+  free: 20,
+  starter: 300,
+  pro: 1000,
+  unlimited: 3000,
+};
+
+// Verify JWT and get user from Supabase
+async function verifyUserAndCheckQuota(
+  authHeader: string | null
+): Promise<{ userId: string; canSolve: boolean; error?: string }> {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return { userId: "", canSolve: false, error: "Missing or invalid authorization header" };
+  }
+
+  const token = authHeader.replace("Bearer ", "");
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (!supabaseUrl || !supabaseServiceKey) {
+    return { userId: "", canSolve: false, error: "Server configuration error" };
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+  // Verify JWT token
+  const { data: userData, error: authError } = await supabase.auth.getUser(token);
+
+  if (authError || !userData.user) {
+    return { userId: "", canSolve: false, error: "Invalid or expired token" };
+  }
+
+  const userId = userData.user.id;
+
+  // Check subscription tier and usage
+  const { data: profile, error: profileError } = await supabase
+    .from("profiles")
+    .select("subscription_tier, solves_used_this_month, solves_reset_date")
+    .eq("id", userId)
+    .single();
+
+  if (profileError || !profile) {
+    // Profile might not exist yet, allow with free tier limits
+    return { userId, canSolve: true };
+  }
+
+  // Check if monthly reset is needed
+  const resetDate = new Date(profile.solves_reset_date);
+  const now = new Date();
+  const monthAgo = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
+
+  let solvesUsed = profile.solves_used_this_month;
+  if (resetDate < monthAgo) {
+    // Reset counter (will be updated after successful solve)
+    solvesUsed = 0;
+  }
+
+  const tier = profile.subscription_tier || "free";
+  const limit = TIER_LIMITS[tier] || TIER_LIMITS.free;
+
+  if (solvesUsed >= limit) {
+    return { userId, canSolve: false, error: `Monthly limit reached (${limit} solves for ${tier} tier)` };
+  }
+
+  return { userId, canSolve: true };
+}
+
+// Increment user's solve count
+async function incrementSolveCount(userId: string): Promise<void> {
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseServiceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (!supabaseUrl || !supabaseServiceKey) return;
+
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+  await supabase.rpc("increment_solves_used", { p_user_id: userId });
+}
+
 // Main handler
 serve(async (req) => {
-  // Handle CORS
+  const securityHeaders = getSecurityHeaders();
+
+  // Handle CORS preflight
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
   }
 
   try {
-    const { text, image_base64, model: preferredModel, user_id }: SolveRequest =
-      await req.json();
+    // 1. Verify JWT and check quota
+    const authHeader = req.headers.get("authorization");
+    const { userId, canSolve, error: authError } = await verifyUserAndCheckQuota(authHeader);
 
-    // Validate input
-    if (!text && !image_base64) {
+    if (!canSolve) {
       return new Response(
-        JSON.stringify({ error: "Either text or image is required" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: authError || "Unauthorized" }),
+        {
+          status: authError?.includes("limit") ? 429 : 401,
+          headers: securityHeaders,
+        }
       );
     }
 
-    // Route to appropriate model
+    // 2. Parse and validate input
+    const { text, image_base64, model: preferredModel }: SolveRequest =
+      await req.json();
+
+    // Validate required fields
+    if (!text && !image_base64) {
+      return new Response(
+        JSON.stringify({ error: "Either text or image is required" }),
+        { status: 400, headers: securityHeaders }
+      );
+    }
+
+    // Validate text length
+    if (text && text.length > MAX_TEXT_LENGTH) {
+      return new Response(
+        JSON.stringify({ error: `Text exceeds maximum length of ${MAX_TEXT_LENGTH} characters` }),
+        { status: 400, headers: securityHeaders }
+      );
+    }
+
+    // Validate image size
+    if (image_base64 && image_base64.length > MAX_IMAGE_SIZE_BYTES) {
+      return new Response(
+        JSON.stringify({ error: "Image exceeds maximum size of 5MB" }),
+        { status: 400, headers: securityHeaders }
+      );
+    }
+
+    // 3. Route to appropriate model
     const route = routeProblem(text || "", !!image_base64);
     const selectedModel = preferredModel || route.model;
 
-    // Call appropriate API
+    // 4. Call appropriate API
     let solution: any;
 
     switch (selectedModel) {
@@ -303,7 +443,12 @@ serve(async (req) => {
         solution = await callDeepSeek(text || "");
     }
 
-    // Return response
+    // 5. Increment solve count on success
+    if (userId) {
+      await incrementSolveCount(userId);
+    }
+
+    // 6. Return response with security headers
     return new Response(
       JSON.stringify({
         ...solution,
@@ -311,18 +456,13 @@ serve(async (req) => {
         cost: route.estimatedCost,
         routing_reason: route.reason,
       }),
-      {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      { headers: securityHeaders }
     );
   } catch (error) {
     console.error("Error solving problem:", error);
     return new Response(
       JSON.stringify({ error: error.message || "Failed to solve problem" }),
-      {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      }
+      { status: 500, headers: securityHeaders }
     );
   }
 });

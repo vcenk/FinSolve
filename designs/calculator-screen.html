@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>FinGenius - Financial Calculators</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "primary": "#6467f2",
+                        "background-light": "#f6f6f8",
+                        "background-dark": "#0b0b0d",
+                        "surface-dark": "#191a33",
+                        "card-dark": "#232448",
+                    },
+                    fontFamily: {
+                        "display": ["Manrope", "sans-serif"]
+                    },
+                    borderRadius: {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                },
+            },
+        }
+    </script>
+<style>
+        body {
+            font-family: 'Manrope', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .ios-shadow {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+        }
+        .featured-glow {
+            box-shadow: 0 0 15px rgba(100, 103, 242, 0.3);
+        }
+    </style>
+<style>
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  </style>
+  </head>
+<body class="bg-background-light dark:bg-background-dark text-slate-900 dark:text-white min-h-screen flex flex-col group/design-root overflow-x-hidden">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-50 bg-background-light/80 dark:bg-background-dark/80 backdrop-blur-md px-4 py-4 flex items-center justify-between border-b border-slate-200 dark:border-white/10">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-2xl">account_balance_wallet</span>
+<h1 class="text-xl font-bold tracking-tight">FinGenius</h1>
+</div>
+<div class="flex gap-4">
+<button class="flex items-center justify-center size-10 rounded-full bg-slate-100 dark:bg-white/10 text-slate-600 dark:text-white">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</div>
+</header>
+<main class="flex-1 pb-24">
+<!-- Screen Title Section -->
+<div class="px-4 pt-6 pb-2">
+<h2 class="text-2xl font-bold leading-tight tracking-tight">Financial Calculators</h2>
+<p class="text-slate-500 dark:text-[#9293c9] text-sm">Professional tools for CFA, CPA &amp; CMA exams</p>
+</div>
+<!-- Search Bar -->
+<div class="px-4 py-3">
+<label class="flex flex-col min-w-40 h-12 w-full">
+<div class="flex w-full flex-1 items-stretch rounded-xl h-full overflow-hidden shadow-sm">
+<div class="text-[#9293c9] flex border-none bg-slate-100 dark:bg-surface-dark items-center justify-center pl-4">
+<span class="material-symbols-outlined">search</span>
+</div>
+<input class="form-input flex w-full min-w-0 flex-1 border-none bg-slate-100 dark:bg-surface-dark text-slate-900 dark:text-white focus:outline-0 focus:ring-0 h-full placeholder:text-slate-400 dark:placeholder:text-[#9293c9] px-3 text-base font-normal leading-normal" placeholder="Search calculators (e.g., WACC, Bond)"/>
+</div>
+</label>
+</div>
+<!-- Featured Section Header -->
+<div class="px-4 flex items-center justify-between pt-4 pb-2">
+<h3 class="text-lg font-bold leading-tight tracking-tight">Featured Tool</h3>
+<span class="text-primary text-xs font-semibold px-2 py-1 bg-primary/10 rounded-full">RECOMMENDED</span>
+</div>
+<!-- Featured Card: TVM Calculator -->
+<div class="px-4 pb-4">
+<div class="flex items-stretch justify-between gap-4 rounded-xl bg-white dark:bg-surface-dark p-5 ios-shadow featured-glow border border-primary/20">
+<div class="flex flex-[2_2_0px] flex-col justify-between gap-4">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 mb-1">
+<span class="material-symbols-outlined text-primary text-xl">schedule</span>
+<p class="text-primary text-xs font-bold tracking-wider uppercase">Most Used</p>
+</div>
+<p class="text-slate-900 dark:text-white text-lg font-bold leading-tight">TVM Calculator</p>
+<p class="text-slate-500 dark:text-[#9293c9] text-sm leading-snug">Solve for N, I/Y, PV, PMT, FV with step-by-step AI solutions.</p>
+</div>
+<button class="flex min-w-[100px] cursor-pointer items-center justify-center overflow-hidden rounded-lg h-10 px-4 bg-primary text-white gap-2 text-sm font-bold shadow-lg shadow-primary/20 active:scale-95 transition-transform w-fit">
+<span>Launch Tool</span>
+<span class="material-symbols-outlined text-base">arrow_forward</span>
+</button>
+</div>
+<div class="hidden sm:block w-32 bg-gradient-to-br from-primary/40 to-primary/10 rounded-lg flex shrink-0 items-center justify-center border border-white/5">
+<span class="material-symbols-outlined text-5xl text-white/50">calculate</span>
+</div>
+</div>
+</div>
+<!-- Grid Section Header -->
+<div class="px-4 pt-4 pb-2">
+<h3 class="text-lg font-bold leading-tight tracking-tight">Calculator Suite</h3>
+</div>
+<!-- 2-Column Grid of Calculators -->
+<div class="grid grid-cols-2 gap-4 px-4">
+<!-- Bond Pricing -->
+<div class="bg-white dark:bg-surface-dark p-4 rounded-xl ios-shadow border border-slate-100 dark:border-white/5 flex flex-col gap-3 active:scale-95 transition-transform">
+<div class="size-10 rounded-lg bg-orange-100 dark:bg-orange-500/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-orange-600 dark:text-orange-400">payments</span>
+</div>
+<div>
+<h4 class="font-bold text-slate-900 dark:text-white">Bond Pricing</h4>
+<p class="text-xs text-slate-500 dark:text-[#9293c9] mt-1">Valuation &amp; Yields</p>
+</div>
+</div>
+<!-- CAPM -->
+<div class="bg-white dark:bg-surface-dark p-4 rounded-xl ios-shadow border border-slate-100 dark:border-white/5 flex flex-col gap-3 active:scale-95 transition-transform">
+<div class="size-10 rounded-lg bg-emerald-100 dark:bg-emerald-500/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-emerald-600 dark:text-emerald-400">show_chart</span>
+</div>
+<div>
+<h4 class="font-bold text-slate-900 dark:text-white">CAPM Model</h4>
+<p class="text-xs text-slate-500 dark:text-[#9293c9] mt-1">Cost of Equity</p>
+</div>
+</div>
+<!-- NPV/IRR -->
+<div class="bg-white dark:bg-surface-dark p-4 rounded-xl ios-shadow border border-slate-100 dark:border-white/5 flex flex-col gap-3 active:scale-95 transition-transform">
+<div class="size-10 rounded-lg bg-blue-100 dark:bg-blue-500/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-blue-600 dark:text-blue-400">account_tree</span>
+</div>
+<div>
+<h4 class="font-bold text-slate-900 dark:text-white">NPV / IRR</h4>
+<p class="text-xs text-slate-500 dark:text-[#9293c9] mt-1">Capital Budgeting</p>
+</div>
+</div>
+<!-- WACC -->
+<div class="bg-white dark:bg-surface-dark p-4 rounded-xl ios-shadow border border-slate-100 dark:border-white/5 flex flex-col gap-3 active:scale-95 transition-transform">
+<div class="size-10 rounded-lg bg-purple-100 dark:bg-purple-500/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-purple-600 dark:text-purple-400">pie_chart</span>
+</div>
+<div>
+<h4 class="font-bold text-slate-900 dark:text-white">WACC</h4>
+<p class="text-xs text-slate-500 dark:text-[#9293c9] mt-1">Weighted Cost</p>
+</div>
+</div>
+<!-- Black-Scholes -->
+<div class="bg-white dark:bg-surface-dark p-4 rounded-xl ios-shadow border border-slate-100 dark:border-white/5 flex flex-col gap-3 active:scale-95 transition-transform">
+<div class="size-10 rounded-lg bg-rose-100 dark:bg-rose-500/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-rose-600 dark:text-rose-400">functions</span>
+</div>
+<div>
+<h4 class="font-bold text-slate-900 dark:text-white">Black-Scholes</h4>
+<p class="text-xs text-slate-500 dark:text-[#9293c9] mt-1">Option Pricing</p>
+</div>
+</div>
+<!-- Free Cash Flow -->
+<div class="bg-white dark:bg-surface-dark p-4 rounded-xl ios-shadow border border-slate-100 dark:border-white/5 flex flex-col gap-3 active:scale-95 transition-transform">
+<div class="size-10 rounded-lg bg-amber-100 dark:bg-amber-500/20 flex items-center justify-center">
+<span class="material-symbols-outlined text-amber-600 dark:text-amber-400">water_drop</span>
+</div>
+<div>
+<h4 class="font-bold text-slate-900 dark:text-white">FCF Model</h4>
+<p class="text-xs text-slate-500 dark:text-[#9293c9] mt-1">Cash Flow Analysis</p>
+</div>
+</div>
+</div>
+<!-- Bottom Informational Card -->
+<div class="px-4 mt-8">
+<div class="bg-primary/10 border border-primary/20 rounded-xl p-4 flex items-start gap-4">
+<div class="text-primary mt-1">
+<span class="material-symbols-outlined">auto_awesome</span>
+</div>
+<div>
+<p class="text-sm font-bold text-primary">AI Solver Integration</p>
+<p class="text-xs text-slate-600 dark:text-[#9293c9] mt-1">All calculators are integrated with FinGenius AI. Tap 'Show Steps' after calculating to see a full exam-style explanation.</p>
+</div>
+</div>
+</div>
+</main>
+<!-- iOS Style Bottom Tab Bar -->
+<nav class="fixed bottom-0 left-0 right-0 bg-white/80 dark:bg-background-dark/80 backdrop-blur-xl border-t border-slate-200 dark:border-white/10 px-6 py-3 flex justify-between items-center z-50">
+<div class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
+<span class="material-symbols-outlined">home</span>
+<span class="text-[10px] font-medium">Home</span>
+</div>
+<div class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
+<span class="material-symbols-outlined">psychology</span>
+<span class="text-[10px] font-medium">AI Solver</span>
+</div>
+<div class="flex flex-col items-center gap-1 text-primary">
+<span class="material-symbols-outlined">calculate</span>
+<span class="text-[10px] font-bold">Calculators</span>
+</div>
+<div class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
+<span class="material-symbols-outlined">menu_book</span>
+<span class="text-[10px] font-medium">Study</span>
+</div>
+<div class="flex flex-col items-center gap-1 text-slate-400 dark:text-slate-500">
+<span class="material-symbols-outlined">person</span>
+<span class="text-[10px] font-medium">Profile</span>
+</div>
+</nav>
+</body></html>

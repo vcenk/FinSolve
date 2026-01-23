@@ -124,7 +124,7 @@ class SettingsScreen extends ConsumerWidget {
           // Version info
           Center(
             child: Text(
-              'FinSolve v${AppConstants.appVersion}',
+              '${AppConstants.appName} v${AppConstants.appVersion}',
               style: Theme.of(context).textTheme.bodySmall,
             ),
           ),

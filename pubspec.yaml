@@ -1,4 +1,4 @@
-name: finsolve
+name: fingenius
 description: AI-Powered Financial Exam Solver - Helps CFA, CPA, CMA candidates solve exam problems instantly.
 publish_to: 'none'
 version: 1.0.0+1
@@ -23,7 +23,7 @@ dependencies:
   # Camera & Image
   camera: ^0.10.5+9
   image_picker: ^1.0.7
-  image_cropper: ^5.0.1
+  # image_cropper: ^5.0.1  # Disabled for web compatibility
 
   # UI Components
   flutter_math_fork: ^0.7.2
@@ -76,13 +76,13 @@ flutter:
     - assets/icons/
     - assets/formulas/
 
-  fonts:
-    - family: Inter
-      fonts:
-        - asset: assets/fonts/Inter-Regular.ttf
-        - asset: assets/fonts/Inter-Medium.ttf
-          weight: 500
-        - asset: assets/fonts/Inter-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/Inter-Bold.ttf
-          weight: 700
+  # fonts:
+  #   - family: Inter
+  #     fonts:
+  #       - asset: assets/fonts/Inter-Regular.ttf
+  #       - asset: assets/fonts/Inter-Medium.ttf
+  #         weight: 500
+  #       - asset: assets/fonts/Inter-SemiBold.ttf
+  #         weight: 600
+  #       - asset: assets/fonts/Inter-Bold.ttf
+  #         weight: 700

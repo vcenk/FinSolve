@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/models/problem.dart';
 import '../../core/router/app_router.dart';
 import '../../core/services/problem_solver_service.dart';
+import '../../shared/constants/app_constants.dart';
 import '../../shared/theme/app_theme.dart';
 
 class SolutionScreen extends ConsumerStatefulWidget {
@@ -24,7 +25,7 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
   late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
+  bool _isBookmarked = false;
 
   @override
   void initState() {
@@ -36,10 +37,6 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
     _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
       CurvedAnimation(parent: _animController, curve: Curves.easeOut),
     );
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.08),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _animController.forward();
   }
 
@@ -52,70 +49,663 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(problemSolverProvider);
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     if (state.isLoading) {
-      return _buildLoadingScreen();
+      return _buildLoadingScreen(isDark);
     }
 
     final solvedProblem = state.solvedProblem;
     if (solvedProblem == null) {
-      return _buildErrorScreen(state.error);
+      return _buildErrorScreen(state.error, isDark);
     }
 
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      body: CustomScrollView(
-        slivers: [
-          // Custom App Bar
-          _buildAppBar(context, solvedProblem.solution),
+      backgroundColor: isDark ? AppTheme.darkBackgroundColor : AppTheme.backgroundLight,
+      body: Stack(
+        children: [
+          CustomScrollView(
+            slivers: [
+              // Top App Bar
+              _buildAppBar(context, isDark),
 
-          // Content
-          SliverToBoxAdapter(
-            child: FadeTransition(
-              opacity: _fadeAnim,
-              child: SlideTransition(
-                position: _slideAnim,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
+              // Content
+              SliverToBoxAdapter(
+                child: FadeTransition(
+                  opacity: _fadeAnim,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Answer Card (Hero)
-                      _buildAnswerCard(context, solvedProblem.solution),
-                      const SizedBox(height: 24),
+                      // Problem Statement Card
+                      _buildProblemCard(context, solvedProblem.problem, isDark),
 
-                      // Problem Card
-                      _buildProblemCard(context, solvedProblem.problem),
-                      const SizedBox(height: 24),
+                      // AI Step-by-Step Breakdown header
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.auto_awesome,
+                              color: AppTheme.primaryColor,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'AI Step-by-Step Breakdown',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
 
-                      // Step-by-Step Solution
-                      _buildStepsSection(context, solvedProblem.solution),
-                      const SizedBox(height: 24),
+                      // Solution Timeline
+                      _buildSolutionTimeline(context, solvedProblem.solution, isDark),
 
-                      // Concept Explanation
+                      // Concept Summary
                       if (solvedProblem.solution.concept != null)
-                        _buildConceptCard(context, solvedProblem.solution.concept!),
+                        _buildConceptSummary(context, solvedProblem.solution.concept!, isDark),
 
-                      const SizedBox(height: 24),
-
-                      // Action Buttons
-                      _buildActionButtons(context, ref, solvedProblem),
+                      const SizedBox(height: 120),
                     ],
                   ),
                 ),
               ),
-            ),
+            ],
+          ),
+
+          // Bottom sticky action
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: _buildBottomAction(context, solvedProblem, isDark),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildLoadingScreen() {
+  SliverAppBar _buildAppBar(BuildContext context, bool isDark) {
+    return SliverAppBar(
+      floating: true,
+      backgroundColor: isDark
+          ? AppTheme.darkBackgroundColor.withOpacity(0.8)
+          : AppTheme.backgroundLight.withOpacity(0.8),
+      elevation: 0,
+      leading: IconButton(
+        icon: Icon(
+          Icons.arrow_back_ios,
+          color: AppTheme.primaryColor,
+        ),
+        onPressed: () => context.pop(),
+      ),
+      title: Text(
+        'Solution Details',
+        style: TextStyle(
+          fontSize: 18,
+          fontWeight: FontWeight.bold,
+          color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+        ),
+      ),
+      centerTitle: true,
+      actions: [
+        IconButton(
+          icon: Icon(
+            _isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+            color: AppTheme.primaryColor,
+          ),
+          onPressed: () {
+            HapticFeedback.lightImpact();
+            setState(() {
+              _isBookmarked = !_isBookmarked;
+            });
+            if (_isBookmarked) {
+              _showSavedSnackbar(context);
+            }
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildProblemCard(BuildContext context, Problem problem, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.darkCardColor : Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: isDark ? AppTheme.darkBorderColor : Colors.grey.withOpacity(0.1),
+          ),
+          boxShadow: isDark ? null : AppTheme.softShadow,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // Header image placeholder
+            Container(
+              width: double.infinity,
+              height: 120,
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                gradient: LinearGradient(
+                  colors: [
+                    AppTheme.primaryColor.withOpacity(0.2),
+                    AppTheme.primaryColor.withOpacity(0.1),
+                  ],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.show_chart,
+                  size: 48,
+                  color: AppTheme.primaryColor.withOpacity(0.5),
+                ),
+              ),
+            ),
+
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Tags
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.primaryColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Text(
+                          'CFA LEVEL I',
+                          style: TextStyle(
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 0.5,
+                            color: AppTheme.primaryColor,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        problem.type.displayName,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Title
+                  Text(
+                    'Problem Statement',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Problem text
+                  Text(
+                    problem.text,
+                    style: TextStyle(
+                      fontSize: 14,
+                      height: 1.6,
+                      color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSolutionTimeline(BuildContext context, Solution solution, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: [
+          // Step 1: Identify Key Variables
+          if (solution.givenValues != null && solution.givenValues!.isNotEmpty)
+            _buildTimelineStep(
+              context,
+              stepNumber: 1,
+              title: 'Identify Key Variables',
+              description: 'First, extract all the given parameters from the problem:',
+              isLast: false,
+              isDark: isDark,
+              child: _buildVariablesGrid(solution.givenValues!, isDark),
+            ),
+
+          // Step 2: Apply Formula
+          if (solution.formula != null)
+            _buildTimelineStep(
+              context,
+              stepNumber: solution.givenValues != null && solution.givenValues!.isNotEmpty ? 2 : 1,
+              title: 'Apply Formula',
+              description: 'The formula is:',
+              isLast: false,
+              isDark: isDark,
+              child: _buildFormulaBox(solution.formula!, isDark),
+            ),
+
+          // Step 3: Solution Steps
+          ...solution.steps.asMap().entries.map((entry) {
+            final index = entry.key;
+            final step = entry.value;
+            final baseStep = (solution.givenValues != null && solution.givenValues!.isNotEmpty ? 1 : 0) +
+                (solution.formula != null ? 1 : 0);
+            final isLast = index == solution.steps.length - 1;
+
+            return _buildTimelineStep(
+              context,
+              stepNumber: baseStep + index + 1,
+              title: step.title,
+              description: step.content,
+              isLast: isLast,
+              isDark: isDark,
+              child: step.calculation != null
+                  ? _buildCalculationBox(step.calculation!, isDark)
+                  : null,
+              isFinal: isLast,
+            );
+          }),
+
+          // Final Result
+          _buildFinalResult(context, solution, isDark),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimelineStep(
+    BuildContext context, {
+    required int stepNumber,
+    required String title,
+    required String description,
+    required bool isLast,
+    required bool isDark,
+    Widget? child,
+    bool isFinal = false,
+  }) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Timeline column
+        SizedBox(
+          width: 48,
+          child: Column(
+            children: [
+              // Step number circle
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppTheme.primaryColor.withOpacity(0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    '$stepNumber',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                      color: AppTheme.primaryColor,
+                    ),
+                  ),
+                ),
+              ),
+              // Vertical line
+              if (!isLast)
+                Container(
+                  width: 2,
+                  height: 80 + (child != null ? 80 : 0),
+                  color: isDark ? AppTheme.darkBorderColor : Colors.grey.withOpacity(0.2),
+                ),
+            ],
+          ),
+        ),
+
+        // Content column
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 24, top: 4),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  description,
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                  ),
+                ),
+                if (child != null) ...[
+                  const SizedBox(height: 12),
+                  child,
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildVariablesGrid(Map<String, dynamic> variables, bool isDark) {
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: variables.entries.map((entry) {
+        return Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isDark ? AppTheme.darkBorderColor : Colors.grey.withOpacity(0.1),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                entry.key,
+                style: TextStyle(
+                  fontSize: 10,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${entry.value}',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                  color: AppTheme.primaryColor,
+                ),
+              ),
+            ],
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildFormulaBox(String formula, bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppTheme.primaryColor.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.primaryColor.withOpacity(0.3),
+        ),
+      ),
+      child: Center(
+        child: Text(
+          formula,
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.bold,
+            fontStyle: FontStyle.italic,
+            color: AppTheme.primaryColor,
+            letterSpacing: 0.5,
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCalculationBox(String calculation, bool isDark) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.withOpacity(0.05),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        calculation,
+        style: TextStyle(
+          fontSize: 14,
+          fontFamily: 'monospace',
+          color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFinalResult(BuildContext context, Solution solution, bool isDark) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        // Final checkmark
+        SizedBox(
+          width: 48,
+          child: Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppTheme.primaryColor,
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.primaryColor.withOpacity(0.4),
+                  blurRadius: 12,
+                  spreadRadius: 2,
+                ),
+              ],
+            ),
+            child: const Icon(
+              Icons.check,
+              color: Colors.white,
+              size: 16,
+            ),
+          ),
+        ),
+
+        // Result content
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Final Result',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppTheme.emeraldAccent.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(
+                    color: AppTheme.emeraldAccent.withOpacity(0.3),
+                  ),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      solution.answer,
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w800,
+                        color: AppTheme.emeraldAccent,
+                      ),
+                    ),
+                    if (solution.concept != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        solution.concept!.split('.').first,
+                        style: TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1,
+                          color: AppTheme.emeraldAccent.withOpacity(0.6),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildConceptSummary(BuildContext context, String concept, bool isDark) {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: isDark ? AppTheme.darkCardColor : Colors.grey.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 16,
+                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Concept Summary',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(
+              concept,
+              style: TextStyle(
+                fontSize: 12,
+                height: 1.6,
+                color: isDark ? AppTheme.darkTextSecondary : AppTheme.textTertiary,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomAction(BuildContext context, SolvedProblem solvedProblem, bool isDark) {
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 40, 16, 16),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            (isDark ? AppTheme.darkBackgroundColor : AppTheme.backgroundLight).withOpacity(0),
+            isDark ? AppTheme.darkBackgroundColor : AppTheme.backgroundLight,
+            isDark ? AppTheme.darkBackgroundColor : AppTheme.backgroundLight,
+          ],
+        ),
+      ),
+      child: SafeArea(
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.mediumImpact();
+            context.push(
+              AppRoutes.tutor,
+              extra: solvedProblem.problem.id,
+            );
+          },
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            decoration: BoxDecoration(
+              gradient: AppTheme.primaryGradient,
+              borderRadius: BorderRadius.circular(12),
+              boxShadow: [
+                BoxShadow(
+                  color: AppTheme.primaryColor.withOpacity(0.3),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(
+                  Icons.psychology,
+                  color: Colors.white,
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'Ask AI Tutor about this step',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingScreen(bool isDark) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
+      backgroundColor: isDark ? AppTheme.darkBackgroundColor : AppTheme.backgroundLight,
       appBar: AppBar(
-        title: const Text('Solving...'),
+        backgroundColor: Colors.transparent,
+        title: Text(
+          'Solving...',
+          style: TextStyle(
+            color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+          ),
+        ),
       ),
       body: Center(
         child: Column(
@@ -143,7 +733,11 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
             const SizedBox(height: 24),
             Text(
               'Generating solution...',
-              style: Theme.of(context).textTheme.titleMedium,
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+              ),
             ),
           ],
         ),
@@ -151,11 +745,17 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
     );
   }
 
-  Widget _buildErrorScreen(String? error) {
+  Widget _buildErrorScreen(String? error, bool isDark) {
     return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
+      backgroundColor: isDark ? AppTheme.darkBackgroundColor : AppTheme.backgroundLight,
       appBar: AppBar(
-        title: const Text('Solution'),
+        backgroundColor: Colors.transparent,
+        title: Text(
+          'Solution',
+          style: TextStyle(
+            color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+          ),
+        ),
       ),
       body: Center(
         child: Padding(
@@ -179,43 +779,37 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
               const SizedBox(height: 24),
               Text(
                 'Something went wrong',
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                  color: isDark ? AppTheme.darkTextPrimary : AppTheme.textPrimary,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 error ?? 'No solution available',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppTheme.textSecondary,
-                    ),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: isDark ? AppTheme.darkTextSecondary : AppTheme.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                height: 52,
+              GestureDetector(
+                onTap: () => context.go(AppRoutes.scan),
                 child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
                   decoration: BoxDecoration(
                     gradient: AppTheme.primaryGradient,
                     borderRadius: BorderRadius.circular(14),
                     boxShadow: AppTheme.primaryShadow(0.3),
                   ),
-                  child: Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: () => context.go(AppRoutes.scan),
-                      borderRadius: BorderRadius.circular(14),
-                      child: const Center(
-                        child: Text(
-                          'Try Again',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                  child: Text(
+                    'Try Again',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -225,658 +819,6 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
         ),
       ),
     );
-  }
-
-  SliverAppBar _buildAppBar(BuildContext context, Solution solution) {
-    return SliverAppBar(
-      floating: true,
-      backgroundColor: AppTheme.backgroundLight,
-      elevation: 0,
-      leading: IconButton(
-        icon: Container(
-          padding: const EdgeInsets.all(8),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(12),
-            boxShadow: AppTheme.softShadow,
-          ),
-          child: const Icon(Icons.arrow_back_rounded, size: 20),
-        ),
-        onPressed: () => context.pop(),
-      ),
-      actions: [
-        IconButton(
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: AppTheme.softShadow,
-            ),
-            child: const Icon(Icons.copy_rounded, size: 20),
-          ),
-          onPressed: () => _copySolution(context, solution),
-        ),
-        const SizedBox(width: 8),
-        PopupMenuButton<String>(
-          onSelected: (value) => _handleMenuAction(value),
-          icon: Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              boxShadow: AppTheme.softShadow,
-            ),
-            child: const Icon(Icons.more_vert_rounded, size: 20),
-          ),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          itemBuilder: (context) => [
-            _buildPopupItem('practice', Icons.refresh_rounded, 'Practice Similar'),
-            _buildPopupItem('save', Icons.bookmark_outline_rounded, 'Save'),
-            _buildPopupItem('share', Icons.share_rounded, 'Share'),
-          ],
-        ),
-        const SizedBox(width: 12),
-      ],
-    );
-  }
-
-  PopupMenuItem<String> _buildPopupItem(String value, IconData icon, String label) {
-    return PopupMenuItem(
-      value: value,
-      child: Row(
-        children: [
-          Icon(icon, size: 20, color: AppTheme.textSecondary),
-          const SizedBox(width: 12),
-          Text(label),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAnswerCard(BuildContext context, Solution solution) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        gradient: AppTheme.successGradient,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.successColor.withOpacity(0.35),
-            blurRadius: 24,
-            offset: const Offset(0, 8),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          // Success icon
-          Container(
-            width: 56,
-            height: 56,
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.check_rounded,
-              color: Colors.white,
-              size: 32,
-            ),
-          ),
-          const SizedBox(height: 16),
-          const Text(
-            'Answer',
-            style: TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            solution.answer,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.5,
-            ),
-            textAlign: TextAlign.center,
-          ),
-          if (solution.interpretation != null) ...[
-            const SizedBox(height: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(100),
-              ),
-              child: Text(
-                solution.interpretation!,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w500,
-                ),
-                textAlign: TextAlign.center,
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          // Model badge
-          _buildModelBadgeLight(solution.model),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildModelBadgeLight(AIModel model) {
-    final modelName = switch (model) {
-      AIModel.builtIn => 'Built-in Calculator',
-      AIModel.cache => 'Cached',
-      AIModel.deepseek => 'DeepSeek',
-      AIModel.gemini => 'Gemini Flash',
-      AIModel.gpt4o => 'GPT-4o',
-      AIModel.claude => 'Claude',
-    };
-
-    final cost = model.costPerProblem > 0
-        ? '\$${model.costPerProblem.toStringAsFixed(3)}'
-        : 'Free';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.2),
-        borderRadius: BorderRadius.circular(100),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            model == AIModel.builtIn || model == AIModel.cache
-                ? Icons.bolt_rounded
-                : Icons.auto_awesome_rounded,
-            size: 16,
-            color: Colors.white,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            '$modelName • $cost',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildProblemCard(BuildContext context, Problem problem) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: AppTheme.softShadow,
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppTheme.primaryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.description_rounded,
-                  color: AppTheme.primaryColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Problem',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.textPrimary,
-                ),
-              ),
-              const Spacer(),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  gradient: AppTheme.primaryGradient,
-                  borderRadius: BorderRadius.circular(100),
-                ),
-                child: Text(
-                  problem.type.displayName,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            problem.text,
-            style: TextStyle(
-              fontSize: 15,
-              color: AppTheme.textPrimary,
-              height: 1.6,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildStepsSection(BuildContext context, Solution solution) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        // Section Header
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: AppTheme.accentColor.withOpacity(0.1),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(
-                Icons.format_list_numbered_rounded,
-                color: AppTheme.accentColor,
-                size: 20,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              'Step-by-Step Solution',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textPrimary,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 16),
-
-        // Formula Card (if available)
-        if (solution.formula != null) ...[
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppTheme.infoColor.withOpacity(0.08),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: AppTheme.infoColor.withOpacity(0.2),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.functions_rounded,
-                      color: AppTheme.infoColor,
-                      size: 18,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Formula',
-                      style: TextStyle(
-                        color: AppTheme.infoColor,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  solution.formula!,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-        ],
-
-        // Given Values (if available)
-        if (solution.givenValues != null && solution.givenValues!.isNotEmpty) ...[
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: solution.givenValues!.entries.map((entry) {
-              return Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(100),
-                  border: Border.all(color: Colors.grey.withOpacity(0.2)),
-                ),
-                child: Text(
-                  '${entry.key} = ${entry.value}',
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    fontFamily: 'monospace',
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 16),
-        ],
-
-        // Steps
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            boxShadow: AppTheme.softShadow,
-          ),
-          child: Column(
-            children: solution.steps.asMap().entries.map((entry) {
-              final index = entry.key;
-              final step = entry.value;
-              final isLast = index == solution.steps.length - 1;
-              return _buildStep(context, step, isLast);
-            }).toList(),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildStep(BuildContext context, SolutionStep step, bool isLast) {
-    return Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Step number
-          Container(
-            width: 32,
-            height: 32,
-            decoration: BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-              shape: BoxShape.circle,
-            ),
-            child: Center(
-              child: Text(
-                '${step.stepNumber}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-
-          // Step content
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  step.title,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w600,
-                    fontSize: 15,
-                    color: AppTheme.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  step.content,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: AppTheme.textSecondary,
-                    height: 1.5,
-                  ),
-                ),
-                if (step.calculation != null) ...[
-                  const SizedBox(height: 10),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: AppTheme.backgroundLight,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Text(
-                      step.calculation!,
-                      style: const TextStyle(
-                        fontFamily: 'monospace',
-                        fontSize: 13,
-                        color: AppTheme.textPrimary,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildConceptCard(BuildContext context, String concept) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.warningColor.withOpacity(0.1),
-            AppTheme.warningColor.withOpacity(0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.warningColor.withOpacity(0.2),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppTheme.warningColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(
-                  Icons.lightbulb_rounded,
-                  color: AppTheme.warningColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Key Concept',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.warningColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(
-            concept,
-            style: const TextStyle(
-              fontSize: 14,
-              color: AppTheme.textPrimary,
-              height: 1.6,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildActionButtons(
-    BuildContext context,
-    WidgetRef ref,
-    SolvedProblem solvedProblem,
-  ) {
-    return Column(
-      children: [
-        // Primary action - Ask Follow-up
-        SizedBox(
-          width: double.infinity,
-          height: 56,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: AppTheme.primaryShadow(0.3),
-            ),
-            child: Material(
-              color: Colors.transparent,
-              child: InkWell(
-                onTap: () {
-                  HapticFeedback.mediumImpact();
-                  context.push(
-                    AppRoutes.tutor,
-                    extra: solvedProblem.problem.id,
-                  );
-                },
-                borderRadius: BorderRadius.circular(16),
-                child: const Center(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.chat_rounded, color: Colors.white, size: 20),
-                      SizedBox(width: 10),
-                      Text(
-                        'Ask Follow-up Question',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        // Secondary actions
-        Row(
-          children: [
-            Expanded(
-              child: _buildSecondaryButton(
-                icon: Icons.refresh_rounded,
-                label: 'Practice Similar',
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  // Navigate to practice
-                },
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: _buildSecondaryButton(
-                icon: Icons.bookmark_outline_rounded,
-                label: 'Save',
-                onTap: () {
-                  HapticFeedback.lightImpact();
-                  _showSavedSnackbar(context);
-                },
-              ),
-            ),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildSecondaryButton({
-    required IconData icon,
-    required String label,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.withOpacity(0.15)),
-          boxShadow: AppTheme.softShadow,
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 20, color: AppTheme.textSecondary),
-            const SizedBox(width: 8),
-            Text(
-              label,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.textSecondary,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _handleMenuAction(String action) {
-    HapticFeedback.lightImpact();
-    switch (action) {
-      case 'practice':
-        // Navigate to practice
-        break;
-      case 'save':
-        _showSavedSnackbar(context);
-        break;
-      case 'share':
-        // Share solution
-        break;
-    }
   }
 
   void _showSavedSnackbar(BuildContext context) {
@@ -893,56 +835,6 @@ class _SolutionScreenState extends ConsumerState<SolutionScreen>
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
         margin: const EdgeInsets.all(16),
-      ),
-    );
-  }
-
-  void _copySolution(BuildContext context, Solution solution) {
-    HapticFeedback.lightImpact();
-    final buffer = StringBuffer();
-
-    buffer.writeln('SOLUTION');
-    buffer.writeln('=========');
-    buffer.writeln('');
-    buffer.writeln('Answer: ${solution.answer}');
-    buffer.writeln('');
-
-    if (solution.formula != null) {
-      buffer.writeln('Formula: ${solution.formula}');
-      buffer.writeln('');
-    }
-
-    buffer.writeln('Steps:');
-    for (final step in solution.steps) {
-      buffer.writeln('${step.stepNumber}. ${step.title}');
-      buffer.writeln('   ${step.content}');
-      if (step.calculation != null) {
-        buffer.writeln('   ${step.calculation}');
-      }
-      buffer.writeln('');
-    }
-
-    if (solution.concept != null) {
-      buffer.writeln('Key Concept:');
-      buffer.writeln(solution.concept);
-    }
-
-    Clipboard.setData(ClipboardData(text: buffer.toString()));
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Row(
-          children: [
-            Icon(Icons.check_circle_rounded, color: Colors.white, size: 20),
-            SizedBox(width: 12),
-            Text('Solution copied to clipboard'),
-          ],
-        ),
-        backgroundColor: AppTheme.successColor,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        margin: const EdgeInsets.all(16),
-        duration: const Duration(seconds: 2),
       ),
     );
   }

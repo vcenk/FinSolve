@@ -25,28 +25,25 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
   final TextEditingController _textController = TextEditingController();
 
   late AnimationController _animController;
-  late Animation<double> _fadeAnim;
-  late Animation<Offset> _slideAnim;
+  late Animation<double> _scanLineAnim;
 
   File? _selectedImage;
   bool _isLoading = false;
   bool _showTextInput = false;
+  bool _flashOn = false;
+  int _selectedMode = 0; // 0: Single Problem, 1: Batch Scan
 
   @override
   void initState() {
     super.initState();
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 2000),
+    )..repeat(reverse: true);
+
+    _scanLineAnim = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
     );
-    _fadeAnim = Tween<double>(begin: 0, end: 1).animate(
-      CurvedAnimation(parent: _animController, curve: Curves.easeOut),
-    );
-    _slideAnim = Tween<Offset>(
-      begin: const Offset(0, 0.05),
-      end: Offset.zero,
-    ).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
-    _animController.forward();
   }
 
   @override
@@ -191,75 +188,438 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.backgroundLight,
-      appBar: AppBar(
-        title: Text(_showTextInput ? 'Type Problem' : 'Scan Problem'),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            if (_showTextInput) {
-              setState(() {
-                _showTextInput = false;
-                _textController.clear();
-              });
-            } else {
-              context.pop();
-            }
-          },
-        ),
-      ),
-      body: _isLoading
-          ? _buildLoadingView()
-          : _showTextInput
-              ? _buildTextInputView()
-              : _buildScanView(),
-    );
+    if (_isLoading) {
+      return _buildLoadingView();
+    }
+
+    if (_showTextInput) {
+      return _buildTextInputView();
+    }
+
+    return _buildCameraView();
   }
 
-  Widget _buildLoadingView() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget _buildCameraView() {
+    return Scaffold(
+      backgroundColor: AppTheme.darkBackgroundColor,
+      body: Stack(
         children: [
-          // Animated loading indicator
-          Container(
-            width: 100,
-            height: 100,
-            decoration: BoxDecoration(
-              gradient: AppTheme.primaryGradient,
-              shape: BoxShape.circle,
-              boxShadow: AppTheme.primaryShadow(0.3),
-            ),
-            child: const Center(
-              child: SizedBox(
-                width: 40,
-                height: 40,
-                child: CircularProgressIndicator(
-                  strokeWidth: 3,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+          // Camera viewfinder background (placeholder)
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.grey.shade800,
+                    Colors.grey.shade900,
+                  ],
+                ),
+              ),
+              child: Center(
+                child: Icon(
+                  Icons.camera_alt_outlined,
+                  size: 64,
+                  color: Colors.white.withOpacity(0.3),
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 32),
-          Text(
-            'Analyzing your problem...',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppTheme.textPrimary,
-                ),
+
+          // Scan reticle overlay
+          Positioned.fill(
+            child: Center(
+              child: _buildScanReticle(),
+            ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            'Our AI is working on the solution',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: AppTheme.textTertiary,
+
+          // Top app bar
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    // Close button
+                    _buildCircleButton(
+                      icon: Icons.close,
+                      onTap: () => context.pop(),
+                    ),
+                    // Flash toggle
+                    _buildCircleButton(
+                      icon: _flashOn ? Icons.flash_on : Icons.flash_off,
+                      onTap: () {
+                        setState(() {
+                          _flashOn = !_flashOn;
+                        });
+                      },
+                    ),
+                  ],
                 ),
+              ),
+            ),
           ),
-          const SizedBox(height: 32),
-          // Processing steps indicator
-          _buildProcessingSteps(),
+
+          // Instructional tooltip
+          Positioned(
+            top: MediaQuery.of(context).padding.top + 80,
+            left: 0,
+            right: 0,
+            child: Center(
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.4),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  'Align the financial problem within the frame',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+              ),
+            ),
+          ),
+
+          // Bottom controls area
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: _buildBottomControls(),
+          ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildScanReticle() {
+    return Container(
+      width: 288,
+      height: 192,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: AppTheme.primaryColor.withOpacity(0.5),
+          width: 2,
+        ),
+      ),
+      child: Stack(
+        children: [
+          // Corner brackets
+          _buildCornerBracket(Alignment.topLeft),
+          _buildCornerBracket(Alignment.topRight),
+          _buildCornerBracket(Alignment.bottomLeft),
+          _buildCornerBracket(Alignment.bottomRight),
+
+          // Animated scan line
+          AnimatedBuilder(
+            animation: _scanLineAnim,
+            builder: (context, child) {
+              return Positioned(
+                top: _scanLineAnim.value * 188,
+                left: 0,
+                right: 0,
+                child: Container(
+                  height: 2,
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryColor.withOpacity(0.6),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryColor.withOpacity(0.8),
+                        blurRadius: 15,
+                        spreadRadius: 2,
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCornerBracket(Alignment alignment) {
+    final isTop = alignment == Alignment.topLeft || alignment == Alignment.topRight;
+    final isLeft = alignment == Alignment.topLeft || alignment == Alignment.bottomLeft;
+
+    return Positioned(
+      top: isTop ? -1 : null,
+      bottom: !isTop ? -1 : null,
+      left: isLeft ? -1 : null,
+      right: !isLeft ? -1 : null,
+      child: Container(
+        width: 24,
+        height: 24,
+        decoration: BoxDecoration(
+          border: Border(
+            top: isTop ? BorderSide(color: AppTheme.primaryColor, width: 4) : BorderSide.none,
+            bottom: !isTop ? BorderSide(color: AppTheme.primaryColor, width: 4) : BorderSide.none,
+            left: isLeft ? BorderSide(color: AppTheme.primaryColor, width: 4) : BorderSide.none,
+            right: !isLeft ? BorderSide(color: AppTheme.primaryColor, width: 4) : BorderSide.none,
+          ),
+          borderRadius: BorderRadius.only(
+            topLeft: isTop && isLeft ? const Radius.circular(8) : Radius.zero,
+            topRight: isTop && !isLeft ? const Radius.circular(8) : Radius.zero,
+            bottomLeft: !isTop && isLeft ? const Radius.circular(8) : Radius.zero,
+            bottomRight: !isTop && !isLeft ? const Radius.circular(8) : Radius.zero,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCircleButton({required IconData icon, required VoidCallback onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: Colors.black.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Icon(
+          icon,
+          color: Colors.white,
+          size: 24,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBottomControls() {
+    return Container(
+      padding: const EdgeInsets.only(top: 40),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Colors.transparent,
+            AppTheme.darkBackgroundColor.withOpacity(0.8),
+            AppTheme.darkBackgroundColor,
+          ],
+        ),
+      ),
+      child: SafeArea(
+        child: Column(
+          children: [
+            // Mode tabs
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildModeTab('Single Problem', 0),
+                  const SizedBox(width: 32),
+                  _buildModeTab('Batch Scan', 1),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Camera controls
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 40),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  // Gallery button
+                  GestureDetector(
+                    onTap: _pickFromGallery,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.2),
+                          width: 2,
+                        ),
+                        color: Colors.white.withOpacity(0.1),
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: Icon(
+                          Icons.photo_library,
+                          color: Colors.white.withOpacity(0.8),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Capture button
+                  GestureDetector(
+                    onTap: _pickFromCamera,
+                    child: Container(
+                      width: 80,
+                      height: 80,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: Colors.white.withOpacity(0.3),
+                          width: 2,
+                        ),
+                      ),
+                      child: Center(
+                        child: Container(
+                          width: 64,
+                          height: 64,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.primaryColor,
+                            boxShadow: [
+                              BoxShadow(
+                                color: AppTheme.primaryColor.withOpacity(0.4),
+                                blurRadius: 16,
+                                spreadRadius: 2,
+                              ),
+                            ],
+                          ),
+                          child: Icon(
+                            Icons.photo_camera,
+                            color: Colors.white,
+                            size: 32,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Manual entry button
+                  GestureDetector(
+                    onTap: () {
+                      HapticFeedback.lightImpact();
+                      setState(() {
+                        _showTextInput = true;
+                      });
+                    },
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        color: Colors.black.withOpacity(0.4),
+                      ),
+                      child: Icon(
+                        Icons.edit_note,
+                        color: Colors.white,
+                        size: 24,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+
+            // Home indicator
+            Container(
+              width: 128,
+              height: 4,
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildModeTab(String label, int index) {
+    final isSelected = _selectedMode == index;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _selectedMode = index;
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.only(bottom: 8),
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: isSelected ? AppTheme.primaryColor : Colors.transparent,
+              width: 3,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.bold,
+            letterSpacing: 0.3,
+            color: isSelected ? Colors.white : Colors.white.withOpacity(0.5),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildLoadingView() {
+    return Scaffold(
+      backgroundColor: AppTheme.darkBackgroundColor,
+      body: Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            // Animated loading indicator
+            Container(
+              width: 100,
+              height: 100,
+              decoration: BoxDecoration(
+                gradient: AppTheme.primaryGradient,
+                shape: BoxShape.circle,
+                boxShadow: AppTheme.primaryShadow(0.3),
+              ),
+              child: const Center(
+                child: SizedBox(
+                  width: 40,
+                  height: 40,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 3,
+                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 32),
+            Text(
+              'Analyzing your problem...',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: AppTheme.darkTextPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Our AI is working on the solution',
+              style: TextStyle(
+                fontSize: 14,
+                color: AppTheme.darkTextSecondary,
+              ),
+            ),
+            const SizedBox(height: 32),
+            // Processing steps indicator
+            _buildProcessingSteps(),
+          ],
+        ),
       ),
     );
   }
@@ -269,9 +629,8 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
       margin: const EdgeInsets.symmetric(horizontal: 40),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.darkCardColor,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: AppTheme.softShadow,
       ),
       child: Column(
         children: [
@@ -295,8 +654,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color:
-                isComplete ? AppTheme.successColor : AppTheme.successColor.withOpacity(0.1),
+            color: isComplete ? AppTheme.successColor : AppTheme.successColor.withOpacity(0.1),
             shape: BoxShape.circle,
           ),
           child: Icon(
@@ -310,7 +668,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
           text,
           style: TextStyle(
             fontSize: 14,
-            color: isComplete ? AppTheme.textPrimary : AppTheme.textTertiary,
+            color: isComplete ? AppTheme.darkTextPrimary : AppTheme.darkTextSecondary,
             fontWeight: isComplete ? FontWeight.w500 : FontWeight.w400,
           ),
         ),
@@ -318,349 +676,29 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
     );
   }
 
-  Widget _buildScanView() {
-    return FadeTransition(
-      opacity: _fadeAnim,
-      child: SlideTransition(
-        position: _slideAnim,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              // Main scan area
-              _buildScanArea(),
-              const SizedBox(height: 24),
-
-              // Tips section
-              _buildTipsSection(),
-              const SizedBox(height: 24),
-
-              // Action buttons
-              _buildActionButtons(),
-              const SizedBox(height: 16),
-
-              // Text input option
-              _buildTextOption(),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildScanArea() {
-    return Container(
-      width: double.infinity,
-      height: 320,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: AppTheme.softShadow,
-        border: Border.all(
-          color: _selectedImage != null
-              ? AppTheme.primaryColor.withOpacity(0.3)
-              : Colors.grey.withOpacity(0.1),
-          width: 2,
-        ),
-      ),
-      child: _selectedImage != null ? _buildImagePreview() : _buildPlaceholder(),
-    );
-  }
-
-  Widget _buildPlaceholder() {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        Container(
-          width: 100,
-          height: 100,
-          decoration: BoxDecoration(
-            color: AppTheme.primaryColor.withOpacity(0.08),
-            shape: BoxShape.circle,
-          ),
-          child: Icon(
-            Icons.document_scanner_rounded,
-            size: 48,
-            color: AppTheme.primaryColor.withOpacity(0.5),
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text(
-          'Scan your exam problem',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.textPrimary,
-          ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          'Take a photo or select from gallery',
-          style: TextStyle(
-            fontSize: 14,
-            color: AppTheme.textTertiary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildImagePreview() {
-    return Stack(
-      children: [
-        ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Image.file(
-            _selectedImage!,
-            width: double.infinity,
-            height: double.infinity,
-            fit: BoxFit.cover,
-          ),
-        ),
-        // Gradient overlay at bottom
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Container(
-            height: 80,
-            decoration: BoxDecoration(
-              borderRadius: const BorderRadius.only(
-                bottomLeft: Radius.circular(22),
-                bottomRight: Radius.circular(22),
-              ),
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Colors.transparent,
-                  Colors.black.withOpacity(0.6),
-                ],
-              ),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  const Text(
-                    'Image selected',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                  TextButton.icon(
-                    onPressed: () {
-                      setState(() {
-                        _selectedImage = null;
-                      });
-                    },
-                    icon: const Icon(
-                      Icons.refresh_rounded,
-                      color: Colors.white,
-                      size: 18,
-                    ),
-                    label: const Text(
-                      'Change',
-                      style: TextStyle(color: Colors.white),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildTipsSection() {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            AppTheme.infoColor.withOpacity(0.08),
-            AppTheme.infoColor.withOpacity(0.04),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.infoColor.withOpacity(0.15),
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppTheme.infoColor.withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  Icons.lightbulb_rounded,
-                  color: AppTheme.infoColor,
-                  size: 20,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Text(
-                'Tips for best results',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                  color: AppTheme.infoColor,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          _buildTipItem(Icons.wb_sunny_outlined, 'Use good lighting'),
-          const SizedBox(height: 10),
-          _buildTipItem(Icons.crop_free_rounded, 'Include all parts of the problem'),
-          const SizedBox(height: 10),
-          _buildTipItem(Icons.edit_note_rounded, 'Works with printed & handwritten'),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTipItem(IconData icon, String text) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 18,
-          color: AppTheme.textSecondary,
-        ),
-        const SizedBox(width: 12),
-        Text(
-          text,
-          style: const TextStyle(
-            fontSize: 14,
-            color: AppTheme.textSecondary,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionButtons() {
-    return Row(
-      children: [
-        // Camera button
-        Expanded(
-          child: _buildActionButton(
-            icon: Icons.camera_alt_rounded,
-            label: 'Camera',
-            gradient: AppTheme.primaryGradient,
-            onTap: _pickFromCamera,
-          ),
-        ),
-        const SizedBox(width: 12),
-        // Gallery button
-        Expanded(
-          child: _buildActionButton(
-            icon: Icons.photo_library_rounded,
-            label: 'Gallery',
-            gradient: AppTheme.successGradient,
-            onTap: _pickFromGallery,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildActionButton({
-    required IconData icon,
-    required String label,
-    required LinearGradient gradient,
-    required VoidCallback onTap,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 18),
-        decoration: BoxDecoration(
-          gradient: gradient,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: gradient.colors.first.withOpacity(0.35),
-              blurRadius: 16,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: Colors.white, size: 22),
-            const SizedBox(width: 10),
-            Text(
-              label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildTextOption() {
-    return GestureDetector(
-      onTap: () {
-        HapticFeedback.lightImpact();
-        setState(() {
-          _showTextInput = true;
-        });
-      },
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 16),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: Colors.grey.withOpacity(0.15),
-          ),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              Icons.edit_rounded,
-              size: 20,
-              color: AppTheme.textSecondary,
-            ),
-            const SizedBox(width: 10),
-            Text(
-              'Type problem manually',
-              style: TextStyle(
-                color: AppTheme.textSecondary,
-                fontSize: 15,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildTextInputView() {
-    return FadeTransition(
-      opacity: _fadeAnim,
-      child: Padding(
+    return Scaffold(
+      backgroundColor: AppTheme.darkBackgroundColor,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          onPressed: () {
+            setState(() {
+              _showTextInput = false;
+              _textController.clear();
+            });
+          },
+        ),
+        title: Text(
+          'Type Problem',
+          style: TextStyle(
+            color: AppTheme.darkTextPrimary,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+      body: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,14 +707,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    AppTheme.primaryColor.withOpacity(0.08),
-                    AppTheme.primaryColor.withOpacity(0.03),
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: AppTheme.primaryColor.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Row(
@@ -684,7 +715,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: AppTheme.primaryColor.withOpacity(0.12),
+                      color: AppTheme.primaryColor.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
@@ -703,7 +734,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                           style: TextStyle(
                             fontSize: 17,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.textPrimary,
+                            color: AppTheme.darkTextPrimary,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -711,7 +742,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                           'Enter or paste your financial question',
                           style: TextStyle(
                             fontSize: 13,
-                            color: AppTheme.textTertiary,
+                            color: AppTheme.darkTextSecondary,
                           ),
                         ),
                       ],
@@ -726,24 +757,24 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
             Expanded(
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppTheme.darkCardColor,
                   borderRadius: BorderRadius.circular(20),
-                  boxShadow: AppTheme.softShadow,
                 ),
                 child: TextField(
                   controller: _textController,
                   maxLines: null,
                   expands: true,
                   textAlignVertical: TextAlignVertical.top,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15,
                     height: 1.6,
+                    color: AppTheme.darkTextPrimary,
                   ),
                   decoration: InputDecoration(
                     hintText:
                         'Example: Calculate the present value of \$10,000 received in 5 years at 8% annual interest rate, compounded annually.',
                     hintStyle: TextStyle(
-                      color: Colors.grey.shade400,
+                      color: AppTheme.darkTextSecondary.withOpacity(0.5),
                       fontSize: 15,
                     ),
                     contentPadding: const EdgeInsets.all(20),
@@ -752,7 +783,7 @@ class _ScanScreenState extends ConsumerState<ScanScreen>
                       borderSide: BorderSide.none,
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: AppTheme.darkCardColor,
                   ),
                 ),
               ),

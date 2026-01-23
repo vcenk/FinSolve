@@ -1,13 +1,14 @@
-/// Application constants for FinSolve
+/// Application constants for FinGenius
 class AppConstants {
   AppConstants._();
 
   // App Info
-  static const String appName = 'FinSolve';
+  static const String appName = 'FinGenius';
   static const String appVersion = '1.0.0';
 
   // Supabase Configuration
-  // TODO: Replace with actual values from environment
+  // Values loaded from environment variables at build time
+  // See main.dart for validation
   static const String supabaseUrl = String.fromEnvironment(
     'SUPABASE_URL',
     defaultValue: 'https://your-project.supabase.co',
