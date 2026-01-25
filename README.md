@@ -1,19 +1,34 @@
 # FinGenius - AI-Powered Financial Exam Solver
 
-A Flutter mobile application that helps CFA, CPA, CMA, and other financial certification candidates solve exam problems instantly by scanning them with their phone camera.
+A modern Flutter mobile application that helps CFA, CPA, CMA, and other financial certification candidates solve exam problems instantly using AI and smart camera scanning.
+
+## Screenshots
+
+<p align="center">
+  <img src="designs/home_screen.png" width="200" alt="Home Screen"/>
+  <img src="designs/scan_screen.png" width="200" alt="Scan Screen"/>
+  <img src="designs/solution_screen.png" width="200" alt="Solution Screen"/>
+</p>
+<p align="center">
+  <img src="designs/progress-screen.png" width="200" alt="Progress Screen"/>
+  <img src="designs/calculator-screen.png" width="200" alt="Calculator Screen"/>
+  <img src="designs/ai-tutor-screen.png" width="200" alt="AI Tutor Screen"/>
+</p>
 
 ## Features
 
-- **Camera Scanning**: Point your camera at any financial exam problem
-- **Smart AI Routing**: Intelligent model selection for cost optimization
-- **Built-in Calculators**: Zero-cost calculations for common formulas
-- **Step-by-Step Solutions**: Detailed explanations for each problem
-- **AI Tutor Mode**: Follow-up questions for deeper understanding
-- **Progress Tracking**: Monitor your study progress by topic
+- **Smart Camera Scanning**: Point your camera at any financial exam problem for instant recognition
+- **AI-Powered Solutions**: Intelligent model routing for accurate, cost-optimized answers
+- **Step-by-Step Explanations**: Detailed breakdowns with formulas and calculations
+- **Built-in Calculators**: Zero-cost TVM, Bond, CAPM, NPV/IRR, and more
+- **AI Tutor Mode**: Interactive chat for follow-up questions and deeper understanding
+- **Progress Tracking**: Monitor study progress with performance charts and topic mastery
+- **Exam Readiness Score**: Visual dashboard showing your preparation level
+- **Dark/Light Theme**: Modern UI with smooth animations
 
 ## Tech Stack
 
-- **Frontend**: Flutter with Riverpod state management
+- **Frontend**: Flutter 3.2+ with Riverpod state management
 - **Backend**: Supabase (Auth, Database, Edge Functions, Storage)
 - **AI Models**: DeepSeek, Gemini Flash, GPT-4o, Claude Haiku
 - **Payments**: RevenueCat
@@ -30,23 +45,23 @@ lib/
 │   └── services/        # Business logic services
 ├── features/
 │   ├── auth/            # Authentication screens
-│   ├── calculators/     # Calculator UI screens
-│   ├── home/            # Home screen
-│   ├── progress/        # Progress tracking
-│   ├── scan/            # Camera scanning
+│   ├── calculators/     # Calculator UI (TVM, Bond, CAPM, NPV)
+│   ├── home/            # Dashboard with exam readiness
+│   ├── progress/        # Analytics & topic mastery
+│   ├── scan/            # Camera scanning with viewfinder
 │   ├── settings/        # App settings
-│   ├── solve/           # Solution display
-│   └── tutor/           # AI tutor chat
+│   ├── solve/           # Step-by-step solution display
+│   └── tutor/           # AI tutor chat interface
 └── shared/
     ├── constants/       # App constants
-    ├── theme/           # Theme configuration
+    ├── theme/           # Theme configuration (dark/light)
     ├── utils/           # Utility functions
     └── widgets/         # Reusable widgets
 
 supabase/
 ├── functions/           # Edge Functions
-│   ├── solve-problem/   # Main problem solving
-│   └── follow-up/       # AI tutor follow-ups
+│   ├── solve-problem/   # Main problem solving endpoint
+│   └── follow-up/       # AI tutor follow-up handler
 └── migrations/          # Database schema
 ```
 
@@ -63,8 +78,8 @@ supabase/
 
 1. Clone the repository:
 ```bash
-git clone https://github.com/yourusername/fingenius.git
-cd fingenius
+git clone https://github.com/vcenk/FinGenius.git
+cd FinGenius
 ```
 
 2. Install dependencies:
@@ -92,7 +107,7 @@ flutter run
 
 ## Built-in Calculators
 
-### Time Value of Money
+### Time Value of Money (TVM)
 - Present Value (PV)
 - Future Value (FV)
 - Net Present Value (NPV)
@@ -139,17 +154,6 @@ The smart router optimizes costs by routing problems to the most appropriate AI 
 | 4 | GPT-4o | $0.015 | Complex problems |
 | 5 | Claude | $0.002 | Ethics questions |
 
-## API Keys Required
-
-| Service | Purpose | Sign Up |
-|---------|---------|---------|
-| Supabase | Backend | supabase.com |
-| OpenAI | GPT-4o | platform.openai.com |
-| DeepSeek | Primary model | platform.deepseek.com |
-| Google Gemini | Vision/OCR | ai.google.dev |
-| Anthropic | Ethics | console.anthropic.com |
-| RevenueCat | Payments | revenuecat.com |
-
 ## Environment Variables
 
 ```env
@@ -162,14 +166,25 @@ ANTHROPIC_API_KEY=...
 REVENUECAT_API_KEY=...
 ```
 
+## UI/UX Design
+
+The app features a modern dark theme design with:
+- Primary color: `#6467F2` (Indigo/Purple)
+- Emerald accent: `#10B981`
+- Smooth animations and transitions
+- Card-based layouts with subtle shadows
+- Gradient backgrounds and glow effects
+
+Design mockups are available in the `designs/` folder.
+
 ## License
 
 MIT License - see LICENSE file for details.
 
 ## Contributing
 
-Contributions are welcome! Please read our contributing guidelines.
+Contributions are welcome! Please open a pull request or issue on GitHub.
 
 ## Support
 
-For support, please open an issue on GitHub or contact support@fingenius.app.
+For support, please open an issue on GitHub.
